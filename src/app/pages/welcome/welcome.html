@@ -1,0 +1,38 @@
+<div class="flex flex-col w-full max-w-md mx-auto mt-5 tracking-tight">
+  <div class="flex items-center gap-3">
+    <img src="/assets/icons/Leaf.svg" class="h-15 w-15" alt=""/>
+    <h1 class="text-6xl font-medium text-green font-family-palanquin tracking-tighter">Trailbook</h1>
+  </div>
+  <h3 class="font-family-lexend text-4xl font-light text-light-brown">Plan your next <span class="text-green">trail!</span></h3>
+
+  <!-- New here -->
+  <div class="mt-8 bg-white rounded-3xl shadow-sm p-6">
+    <h2 class="text-xl font-semibold text-brown">New here?</h2>
+    <p class="text-sm text-gray-500 mb-4">Tell us your name. It is saved only in this browser and is used on your backup files.</p>
+    <label for="name" class="text-brown text-base">Your name</label>
+    <input id="name" type="text" [(ngModel)]="name" placeholder="e.g., Halle" (keydown.enter)="start()"
+           class="w-full mt-1 px-4 py-3 rounded border border-light-brown bg-white outline-none focus:ring-2 focus:ring-green focus:border-green"/>
+    <button (click)="start()" [disabled]="!name.trim()"
+            class="mt-4 w-full bg-green text-white py-2 rounded-lg text-lg hover:opacity-90 transition-opacity disabled:opacity-50">
+      Get started
+    </button>
+  </div>
+
+  <div class="flex items-center gap-3 my-5 text-sm text-light-brown">
+    <div class="flex-1 h-px bg-light-brown/30"></div>or<div class="flex-1 h-px bg-light-brown/30"></div>
+  </div>
+
+  <!-- Returning -->
+  <div class="bg-white rounded-3xl shadow-sm p-6">
+    <h2 class="text-xl font-semibold text-brown">Been here before?</h2>
+    <p class="text-sm text-gray-500 mb-4">Import the backup file (.json) you downloaded from Settings to pick up where you left off.</p>
+    <label class="block text-center px-4 py-2 bg-yellow border border-yellow-border text-brown rounded-lg hover:bg-cream transition-colors cursor-pointer"
+           [class.opacity-50]="importing()">
+      {{ importing() ? 'Importing…' : 'Import previous trip data' }}
+      <input type="file" accept="application/json,.json" class="hidden" [disabled]="importing()" (change)="onFileSelected($event)">
+    </label>
+    @if (error()) {
+      <p class="mt-3 text-sm text-red-600">{{ error() }}</p>
+    }
+  </div>
+</div>

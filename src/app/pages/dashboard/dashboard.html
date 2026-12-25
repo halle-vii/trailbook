@@ -1,0 +1,107 @@
+<div class="flex w-full max-w-6xl mx-auto gap-10 items-start lg:h-[600px]">
+  <!-- Hoverable art: anchored in place while the right column switches views -->
+  <div class="hidden lg:block w-80 xl:w-[26rem] shrink-0">
+    <app-hover-art [lensSize]="220"></app-hover-art>
+  </div>
+
+  <div class="flex flex-col flex-1 min-w-0 lg:h-full pt-5">
+    @if (showCreate()) {
+      <app-create-trip (cancelled)="showCreate.set(false)"></app-create-trip>
+    } @else {
+      <!-- Header Row: Welcome Text (Left) + Action Buttons (Right) -->
+      <div class="flex items-center justify-between gap-4 mb-8 shrink-0">
+        <div class="leading-tight min-w-0">
+          <div class="text-4xl font-regular text-light-brown font-family-lexend tracking-tighter">Welcome back,  <span class="text-4xl font-medium text-green tracking-tighter italic -ml-1" style="font-family: 'Instrument Serif', serif;">{{ profile.name() || 'traveler' }}!</span></div>
+        </div>
+
+        <div class="flex items-center gap-3 shrink-0">
+          <!-- Import Button -->
+          <label class="liquid-glass text-brown h-12 pl-2 pr-5 rounded-full text-base font-medium flex items-center cursor-pointer"
+                 title="Import a Trailbook backup (.json)">
+            <span class="liquid-glass-content flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-full bg-yellow border border-yellow-border/40 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4 text-brown" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                </svg>
+              </span>
+              <span>Import</span>
+            </span>
+            <input type="file" accept="application/json,.json" class="hidden" (change)="onImportFile($event)">
+          </label>
+
+          <!-- Create Trip Button -->
+          <button (click)="showCreate.set(true)" class="liquid-glass text-brown h-12 pl-2 pr-5 rounded-full text-base font-medium flex items-center cursor-pointer">
+            <span class="liquid-glass-content flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-full bg-green flex items-center justify-center shrink-0">
+                <img src="/assets/icons/Leaf.svg" class="h-4 w-4 brightness-0 invert"/>
+              </span>
+              <span>Create new trip!</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      @if (importError()) {
+        <p class="text-sm text-red-600 -mt-5 mb-4 shrink-0">{{ importError() }}</p>
+      }
+
+      <!-- Trip Cards Grid - 2 per row, scrollable -->
+      <div #gridContainer (scroll)="onGridScroll($event)" class="grid grid-cols-2 gap-6 flex-1 min-h-0 max-h-[520px] lg:max-h-none overflow-y-scroll pt-1.5 pr-4 custom-scrollbar">
+        @for (trip of trips(); track trip.id) {
+          <div class="relative group">
+            <a [routerLink]="['/itinerary', trip.id]" class="block">
+              <app-trip-card [trip]="trip"></app-trip-card>
+            </a>
+            <button
+              type="button"
+              (click)="deleteTrip(trip, $event)"
+              class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-white/90 hover:bg-red-500 text-gray-600 hover:text-white shadow-md flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all"
+              title="Delete trip">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+              </svg>
+            </button>
+          </div>
+        } @empty {
+          <div class="col-span-2 flex flex-col items-center justify-center py-16 text-center text-light-brown">
+            <p class="text-lg">No trips yet.</p>
+            <p class="text-sm mt-1">Click <b>Create new trip!</b> or <b>Import</b> a backup to get started.</p>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Delete Trip Confirmation Modal -->
+@if (pendingDeleteTrip(); as trip) {
+  <div
+    class="fixed inset-0 z-50 bg-black/30 backdrop-blur-xs flex items-center justify-center p-4"
+    (click)="cancelDelete()">
+    <div
+      class="bg-white rounded-3xl border border-yellow-border/40 shadow-xl max-w-md w-full p-7 tracking-tight"
+      (click)="$event.stopPropagation()">
+      <h3 class="text-2xl font-semibold text-brown flex items-center gap-2 mb-2">
+        <span>{{ trip.flag }}</span>
+        <span>Delete {{ trip.title }}?</span>
+      </h3>
+      <p class="text-sm text-light-brown mb-6 leading-relaxed">
+        This will permanently remove its itinerary and budget from this browser. Download a backup from Settings first if you want to keep a copy.
+      </p>
+      <div class="flex items-center justify-end gap-2.5">
+        <button
+          type="button"
+          (click)="cancelDelete()"
+          class="hover-darken bg-yellow text-brown border border-yellow-border px-5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          Cancel
+        </button>
+        <button
+          type="button"
+          (click)="confirmDelete()"
+          class="bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+          Delete trip
+        </button>
+      </div>
+    </div>
+  </div>
+}

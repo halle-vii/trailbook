@@ -1,0 +1,443 @@
+<div class="budget-container p-6 space-y-6">
+  <!-- Budget Breakdown Section -->
+  <div class="bg-white rounded-3xl shadow-sm p-8">
+    <h2 class="text-lg font-semibold text-brown mb-4">Budget Breakdown</h2>
+    
+    @if (budget(); as budgetData) {
+      @if (editingBudget()) {
+        <div class="flex flex-wrap items-center gap-2 mb-6">
+          <select [(ngModel)]="budgetForm.currency"
+                  class="appearance-none pl-4 pr-9 py-3 bg-white rounded-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-yellow-400" style="background-image:url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%236b7280%22 stroke-width=%222%22><path d=%22M19 9l-7 7-7-7%22/></svg>');background-repeat:no-repeat;background-position:right 0.6rem center;background-size:1rem">
+            @for (cur of currencies; track cur.code) { <option [value]="cur.code">{{ cur.code }}</option> }
+          </select>
+          <input type="text" inputmode="decimal" [value]="budgetAmountText" (input)="onBudgetAmountInput($event)" placeholder="Total budget"
+                 (keydown.enter)="saveBudget()" (keydown.escape)="cancelEditBudget()"
+                 class="w-56 text-3xl font-medium tracking-tight text-gray-900 bg-white rounded-xl border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-yellow-400 placeholder:text-base placeholder:font-normal placeholder:tracking-normal">
+          <button type="button" (click)="saveBudget()" [disabled]="budgetForm.amount === null || budgetForm.amount < 0"
+                  class="liquid-glass text-brown px-5 py-2 rounded-full text-sm font-medium cursor-pointer disabled:opacity-50">
+            <span class="liquid-glass-content inline-flex items-center">Save</span>
+          </button>
+          <button type="button" (click)="cancelEditBudget()"
+                  class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-full text-sm hover:bg-gray-50 cursor-pointer">Cancel</button>
+        </div>
+      } @else {
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <h3 class="text-4xl font-medium tracking-tight text-gray-900" style="font-family: 'Inter', sans-serif;">
+            {{ formatAmount(totalBudgetDisplay()) }}
+          </h3>
+          <div class="flex items-center gap-2.5">
+            <button
+              type="button"
+              (click)="startEditBudget()"
+              class="liquid-glass text-brown w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
+              title="Edit total budget">
+              <span class="liquid-glass-content flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                </svg>
+              </span>
+            </button>
+
+            <div class="liquid-glass h-11 rounded-full relative flex items-center"
+                 [class.ring-1]="activeSlot() === 0"
+                 [class.ring-green/45]="activeSlot() === 0">
+              <select
+                [ngModel]="currencyPair()[0]"
+                (ngModelChange)="setPairCurrency(0, $event)"
+                class="liquid-glass-content h-full appearance-none bg-transparent pl-4 pr-9 rounded-full cursor-pointer focus:outline-none text-sm"
+                [class.text-green]="activeSlot() === 0"
+                [class.font-semibold]="activeSlot() === 0"
+                [class.text-brown]="activeSlot() !== 0"
+                title="Currency 1">
+                @for (cur of currencies; track cur.code) { <option [value]="cur.code">{{ cur.code }}</option> }
+              </select>
+              <svg class="w-4 h-4 pointer-events-none absolute right-3 text-brown/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </div>
+
+            <button
+              type="button"
+              (click)="switchCurrency()"
+              class="liquid-glass text-brown w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
+              title="Switch between the two currencies">
+              <span class="liquid-glass-content flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4M16 17H4m0 0l4-4m-4 4l4 4"/>
+                </svg>
+              </span>
+            </button>
+
+            <div class="liquid-glass h-11 rounded-full relative flex items-center"
+                 [class.ring-1]="activeSlot() === 1"
+                 [class.ring-green/45]="activeSlot() === 1">
+              <select
+                [ngModel]="currencyPair()[1]"
+                (ngModelChange)="setPairCurrency(1, $event)"
+                class="liquid-glass-content h-full appearance-none bg-transparent pl-4 pr-9 rounded-full cursor-pointer focus:outline-none text-sm"
+                [class.text-green]="activeSlot() === 1"
+                [class.font-semibold]="activeSlot() === 1"
+                [class.text-brown]="activeSlot() !== 1"
+                title="Currency 2">
+                @for (cur of currencies; track cur.code) { <option [value]="cur.code">{{ cur.code }}</option> }
+              </select>
+              <svg class="w-4 h-4 pointer-events-none absolute right-3 text-brown/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Progress Bar -->
+      <div class="relative h-6 bg-gray-200 rounded-full overflow-hidden mb-4">
+        <div 
+          class="absolute inset-y-0 left-0 bg-gradient-to-r transition-all duration-300"
+          [ngClass]="isOverBudget() ? 'from-[#F28585] to-[#E55E5E]' : 'from-yellow-400 to-yellow-500'"
+          [style.width.%]="spendingPercentage()">
+        </div>
+        <div class="absolute inset-0 flex items-center justify-center">
+          <div class="h-4 w-1 bg-gray-400 rounded-full"></div>
+        </div>
+      </div>
+
+      <!-- Spent vs Remaining -->
+      <div class="flex justify-between items-center">
+        <div>
+          <p class="text-sm text-gray-600 mb-1">Spent</p>
+          <p class="text-lg font-medium tracking-tight px-4 py-2 rounded-lg inline-block"
+             [ngClass]="isOverBudget() ? 'bg-red-50 text-red-600' : 'bg-yellow-100 text-yellow-900'"
+             style="font-family: 'Inter', sans-serif;">
+            {{ formatAmount(totalSpent()) }}
+          </p>
+        </div>
+        <div class="text-right">
+          <p class="text-sm text-gray-600 mb-1">{{ isOverBudget() ? 'Over budget' : 'Remaining' }}</p>
+          <p class="text-lg font-medium tracking-tight px-4 py-2 rounded-lg inline-block"
+             [ngClass]="isOverBudget() ? 'bg-red-50 text-red-600' : 'bg-gray-100 text-gray-900'"
+             style="font-family: 'Inter', sans-serif;">
+            {{ formatAmount(remainingBudget()) }}
+          </p>
+        </div>
+      </div>
+    } @else {
+      @if (editingBudget()) {
+        <div class="flex flex-wrap items-center gap-2">
+          <select [(ngModel)]="budgetForm.currency" class="appearance-none pl-4 pr-9 py-3 bg-white rounded-xl border border-gray-300" style="background-image:url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%236b7280%22 stroke-width=%222%22><path d=%22M19 9l-7 7-7-7%22/></svg>');background-repeat:no-repeat;background-position:right 0.6rem center;background-size:1rem">
+            @for (cur of currencies; track cur.code) { <option [value]="cur.code">{{ cur.code }}</option> }
+          </select>
+          <input type="text" inputmode="decimal" [value]="budgetAmountText" (input)="onBudgetAmountInput($event)" placeholder="Total budget"
+                 (keydown.enter)="saveBudget()" class="w-56 text-2xl bg-white rounded-xl border border-gray-300 px-4 py-2 placeholder:text-base placeholder:font-normal">
+          <button type="button" (click)="saveBudget()"
+                  class="liquid-glass text-brown px-5 py-2 rounded-full text-sm font-medium cursor-pointer">
+            <span class="liquid-glass-content inline-flex items-center">Save</span>
+          </button>
+          <button type="button" (click)="cancelEditBudget()" class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-full text-sm hover:bg-gray-50 cursor-pointer">Cancel</button>
+        </div>
+      } @else {
+        <button type="button" (click)="startEditBudget()"
+                class="liquid-glass text-brown px-5 py-2.5 rounded-full text-sm font-medium cursor-pointer">
+          <span class="liquid-glass-content inline-flex items-center">Set a budget</span>
+        </button>
+      }
+    }
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Expenses Section -->
+    <div class="lg:col-span-2">
+      <div class="bg-white rounded-3xl shadow-sm p-8">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-semibold text-brown">Expenses</h2>
+          <div class="flex gap-2">
+            <!-- Sort Dropdown -->
+            <div class="relative">
+              <button
+                type="button"
+                (click)="toggleSortMenu($event)"
+                class="liquid-glass text-brown h-10 px-4 rounded-full font-medium flex items-center cursor-pointer"
+                title="Sort expenses">
+                <span class="liquid-glass-content flex items-center gap-2">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"/>
+                  </svg>
+                  <span class="text-sm">{{ currentSortLabel() }}</span>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                  </svg>
+                </span>
+              </button>
+              @if (sortMenuOpen()) {
+                <div class="absolute right-0 top-full mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                  @for (opt of sortOptions; track opt.value) {
+                    <button
+                      (click)="setSort(opt.value)"
+                      class="w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition-colors flex items-center justify-between"
+                      [class.font-semibold]="sortBy() === opt.value">
+                      {{ opt.label }}
+                      @if (sortBy() === opt.value) { <span>✓</span> }
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+
+            <!-- Add Button -->
+            <button
+              type="button"
+              (click)="startAdd($event)"
+              class="liquid-glass text-brown h-10 px-4 rounded-full font-medium flex items-center cursor-pointer"
+              title="Add expense">
+              <span class="liquid-glass-content flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                <span class="text-sm">Add</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Expense List -->
+        <div class="space-y-3" (click)="closeMenu()">
+          @if (editingId() === 'new') {
+            <div class="relative z-40 flex items-center p-4 rounded-xl border-l-4 border-gray-300 bg-gray-50" (click)="$event.stopPropagation()">
+              <ng-container *ngTemplateOutlet="editFields"></ng-container>
+            </div>
+          }
+          @for (expense of expenses(); track expense.id) {
+            <div class="expense-item flex items-center justify-between p-4 rounded-xl border-l-4 transition-all hover:shadow-md relative z-0"
+                 [ngClass]="getCategoryColor(expense.category) + (editingId() === expense.id ? ' z-40' : ' hover:z-10')"
+                 [class.z-20]="openMenuId() === expense.id">
+              @if (editingId() === expense.id) {
+                <ng-container *ngTemplateOutlet="editFields"></ng-container>
+              } @else {
+              <div class="flex items-center gap-4 flex-1">
+                <!-- Category Icon -->
+                <div class="text-3xl">{{ getExpenseEmoji(expense) }}</div>
+                
+                <!-- Expense Details -->
+                <div class="flex-1">
+                  <h3 class="font-semibold tracking-tight text-gray-900">{{ expense.name }}</h3>
+                  @if (expense.date) {
+                    <p class="text-sm text-gray-600">{{ expense.date }}</p>
+                  }
+                  @if (expense.link) {
+                    <a [href]="expense.link" target="_blank" class="text-xs text-blue-600 hover:underline flex items-center gap-1">
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                      </svg>
+                      {{ expense.link }}
+                    </a>
+                  }
+                </div>
+
+                <!-- Amount -->
+                <div class="text-right">
+                  <p class="text-xl font-light tracking-tight text-gray-900" style="font-family: 'Inter', sans-serif;">
+                    {{ formatAmount(getConvertedAmount(expense)) }}
+                  </p>
+                  @if (expense.currency !== displayCurrency()) {
+                    <p class="text-xs text-gray-500">
+                      {{ formatAmount(expense.amount, expense.currency) }}
+                    </p>
+                  }
+                </div>
+
+                <!-- Actions Menu -->
+                <div class="relative">
+                  <button 
+                    (click)="toggleMenu(expense.id, $event)"
+                    class="p-2 rounded-lg transition-colors"
+                    [ngClass]="getMenuHoverColor(expense.category)">
+                    <svg class="w-5 h-5 text-gray-600" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/>
+                    </svg>
+                  </button>
+                  
+                  <!-- Dropdown Menu -->
+                  @if (openMenuId() === expense.id) {
+                    <div class="absolute right-0 top-full mt-1 w-32 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+                      <button 
+                        (click)="editExpense(expense)"
+                        class="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                        </svg>
+                        Edit
+                      </button>
+                      <button 
+                        (click)="deleteExpense(expense.id)"
+                        class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                        Delete
+                      </button>
+                    </div>
+                  }
+                </div>
+              </div>
+              }
+            </div>
+          } @empty {
+            <div class="text-center py-12">
+              <svg class="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
+              </svg>
+              <p class="text-gray-500">No expenses yet</p>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Currency Exchange Section -->
+    <div class="lg:col-span-1">
+      <div class="bg-white rounded-3xl shadow-sm p-8 sticky top-6">
+        <h2 class="text-xl font-semibold text-brown mb-6">Currency Exchange</h2>
+        
+        @if (isLoadingRates()) {
+          <div class="text-center py-8">
+            <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-3"></div>
+            <p class="text-sm text-gray-500">Loading exchange rates...</p>
+          </div>
+        } @else {
+          <!-- From Currency -->
+          <div class="mb-4">
+          <div class="flex items-center justify-between mb-2 px-2">
+            <select 
+              [ngModel]="selectedFromCurrency()"
+              (ngModelChange)="updateFromCurrency($event)"
+              class="text-sm font-medium text-gray-600 bg-transparent border-none focus:outline-none cursor-pointer">
+              @for (currency of currencies; track currency.code) {
+                <option [value]="currency.code">{{ currency.code }}</option>
+              }
+            </select>
+            <span class="text-xs text-gray-500">{{ selectedFromCurrency() }}</span>
+          </div>
+          <input 
+            type="text"
+            inputmode="decimal"
+            [value]="fromAmountText"
+            (input)="onFromAmountInput($event)"
+            class="w-full text-2xl font-bold text-gray-900 bg-gray-50 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            placeholder="0.00">
+        </div>
+
+        <!-- Swap Button -->
+        <div class="flex justify-center mb-4">
+          <button 
+            type="button"
+            (click)="swapCurrencies()"
+            class="liquid-glass text-brown w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
+            title="Swap currencies">
+            <span class="liquid-glass-content flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/>
+              </svg>
+            </span>
+          </button>
+        </div>
+
+        <!-- To Currency -->
+        <div class="mb-6">
+          <div class="flex items-center justify-between mb-2 px-2">
+            <select 
+              [ngModel]="selectedToCurrency()"
+              (ngModelChange)="updateToCurrency($event)"
+              class="text-sm font-medium text-gray-600 bg-transparent border-none focus:outline-none cursor-pointer">
+              @for (currency of currencies; track currency.code) {
+                <option [value]="currency.code">{{ currency.code }}</option>
+              }
+            </select>
+            <span class="text-xs text-gray-500">{{ selectedToCurrency() }}</span>
+          </div>
+          <div class="w-full text-2xl font-light tracking-tight text-gray-900 bg-gray-50 rounded-lg px-4 py-3" style="font-family: 'Inter', sans-serif;">
+            {{ toAmount() | number:'1.2-2' }}
+          </div>
+        </div>
+
+        <!-- Exchange Rate Info -->
+        @if (exchangeData(); as data) {
+          <div class="text-xs text-gray-500 text-center">
+            <p>Last updated: {{ data.lastUpdated | date:'short' }}</p>
+            <p class="mt-1">
+              1 {{ selectedFromCurrency() }} = 
+              {{ currencyService.getRate(selectedFromCurrency(), selectedToCurrency()) | number:'1.2-4' }} 
+              {{ selectedToCurrency() }}
+            </p>
+          </div>
+        }
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Shared edit/add fields -->
+<ng-template #editFields>
+  <div class="flex items-start gap-3 flex-1" (click)="$event.stopPropagation(); emojiPickerOpen.set(false)">
+    <!-- Emoji picker (not typeable) -->
+    <div class="relative">
+      <button type="button" (click)="toggleEmojiPicker($event)"
+              class="w-14 h-12 text-3xl text-center bg-white rounded-lg border border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+              title="Choose emoji">
+        {{ editForm.emoji || '🙂' }}
+      </button>
+      @if (emojiPickerOpen()) {
+        <div class="absolute left-0 top-full mt-1 w-64 bg-white rounded-lg shadow-lg border border-gray-200 z-50"
+             (click)="$event.stopPropagation()">
+          <div class="max-h-72 overflow-y-auto py-1">
+            @for (group of emojiGroups; track group.name) {
+              <p class="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">{{ group.name }}</p>
+              @for (item of group.items; track item.emoji) {
+                <button type="button" (click)="pickEmoji(item.emoji)"
+                        class="w-full flex items-center gap-3 px-3 py-1.5 text-left text-sm text-gray-700 hover:bg-gray-50"
+                        [class.bg-yellow-100]="editForm.emoji === item.emoji">
+                  <span class="text-xl">{{ item.emoji }}</span>{{ item.label }}
+                </button>
+              }
+            }
+          </div>
+          <button type="button" (click)="pickEmoji('')"
+                  class="w-full text-xs text-gray-600 hover:bg-gray-50 border-t border-gray-100 py-2 rounded-b-lg">Use category default</button>
+        </div>
+      }
+    </div>
+    <div class="flex-1 space-y-2">
+      <input type="text" [(ngModel)]="editForm.name" placeholder="Title"
+             (keydown.enter)="saveEdit()" (keydown.escape)="cancelEdit()"
+             class="w-full font-semibold tracking-tight text-gray-900 bg-white rounded-lg border border-gray-300 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+      @if (editingId() === 'new') {
+        <div class="flex gap-2">
+          <select [(ngModel)]="editForm.category"
+                  class="flex-1 text-sm bg-white rounded-lg border border-gray-300 px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+            @for (c of categories; track c) { <option [value]="c">{{ c }}</option> }
+          </select>
+          <input type="text" inputmode="decimal" [value]="expenseAmountText" (input)="onExpenseAmountInput($event)" placeholder="Amount"
+                 (keydown.enter)="saveEdit()" (keydown.escape)="cancelEdit()"
+                 class="w-36 text-sm bg-white rounded-lg border border-gray-300 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+          <select [(ngModel)]="editForm.currency"
+                  class="w-24 text-sm bg-white rounded-lg border border-gray-300 px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+            @for (cur of currencies; track cur.code) { <option [value]="cur.code">{{ cur.code }}</option> }
+          </select>
+        </div>
+      }
+      <input type="text" [(ngModel)]="editForm.date" placeholder="Date"
+             (keydown.enter)="saveEdit()" (keydown.escape)="cancelEdit()"
+             class="w-full text-sm text-gray-700 bg-white rounded-lg border border-gray-300 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+      <input type="url" [(ngModel)]="editForm.link" placeholder="Link (optional)"
+             (keydown.enter)="saveEdit()" (keydown.escape)="cancelEdit()"
+             class="w-full text-xs text-blue-600 bg-white rounded-lg border border-gray-300 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+      <div class="flex gap-2 pt-1">
+        <button type="button" (click)="saveEdit()" [disabled]="!canSave()"
+                class="liquid-glass text-brown px-4 py-1.5 text-sm font-medium rounded-full cursor-pointer disabled:opacity-50">
+          <span class="liquid-glass-content inline-flex items-center">{{ editingId() === 'new' ? 'Add' : 'Save' }}</span>
+        </button>
+        <button type="button" (click)="cancelEdit()"
+                class="px-4 py-1.5 text-sm bg-white border border-gray-300 text-gray-700 rounded-full hover:bg-gray-50 cursor-pointer">Cancel</button>
+      </div>
+    </div>
+  </div>
+</ng-template>

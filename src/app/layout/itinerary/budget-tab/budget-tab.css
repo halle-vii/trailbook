@@ -1,0 +1,77 @@
+/* Budget tab specific styles */
+
+.budget-container {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.expense-item {
+  transition: all 0.2s ease;
+}
+
+.expense-item:hover {
+  transform: translateX(4px);
+}
+
+/* Spinner animation */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+/* Custom scrollbar for select dropdowns */
+select {
+  cursor: pointer;
+}
+
+select::-webkit-scrollbar {
+  width: 8px;
+}
+
+select::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+select::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 10px;
+}
+
+select::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* Number input styling */
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Animation for progress bar */
+@keyframes progressAnimation {
+  from {
+    width: 0;
+  }
+  to {
+    width: var(--progress-width);
+  }
+}
+
+/* Responsive adjustments */
+@media (max-width: 1024px) {
+  .budget-container {
+    padding: 1rem;
+  }
+}
+

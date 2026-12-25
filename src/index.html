@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Trailbook</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Lexend, Palanquin Dark & Instrument Serif -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dongle:wght@300;400;700&family=Instrument+Serif:ital@0;1&family=Inter:wght@100;200;300;400;500;600;700&family=Itim&family=Lexend:wght@100..900&family=Palanquin+Dark:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <!-- Hide the app and freeze transitions until styles/fonts are ready, to avoid a flash of unstyled/cramped layout -->
+  <style>
+    html:not(.app-ready) app-root { opacity: 0; }
+    html.app-ready app-root { opacity: 1; transition: opacity 150ms ease-out; }
+    html:not(.app-ready) *, html:not(.app-ready) *::before, html:not(.app-ready) *::after { transition: none !important; animation: none !important; }
+  </style>
+  <script>
+    // Apply saved color theme before first paint
+    try {
+      var s = JSON.parse(localStorage.getItem('trailbook:settings') || '{}');
+      if (s.theme) document.documentElement.setAttribute('data-theme', s.theme);
+    } catch (e) {}
+  </script>
+  <script>
+    (function () {
+      var done = false;
+      function ready() {
+        if (done) return;
+        done = true;
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { document.documentElement.classList.add('app-ready'); });
+        });
+      }
+      window.addEventListener('load', function () {
+        if (document.fonts && document.fonts.ready) { document.fonts.ready.then(ready, ready); } else { ready(); }
+      });
+      setTimeout(ready, 2000); // fallback so the page never stays hidden
+    })();
+  </script>
+</head>
+<body>
+  <app-root></app-root>
+</body>
+</html>

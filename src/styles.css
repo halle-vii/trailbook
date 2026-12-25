@@ -1,0 +1,243 @@
+/* You can add global styles to this file, and also import other style files */
+
+@import 'tailwindcss';
+
+@theme {
+  --font-family-lexend: 'Lexend', sans-serif;
+  --font-family-palanquin: 'Palanquin Dark', sans-serif;
+  
+  /* Custom colors - use like: bg-primary, text-secondary, border-accent */
+  --color-green: #387945;
+  --color-light-brown: #918769;
+  --color-brown: #6D4C16;
+  --color-cream: #F3F0E8;
+  --color-yellow: #FFFAE9;
+  --color-yellow-border: #9A8F7D;
+}
+
+body {
+  font-family: var(--font-family-lexend);
+}
+
+/* Color themes: override the @theme variables (forest is the default) */
+html[data-theme='ocean'] {
+  --color-green: #2F6F8F;
+  --color-cream: #EDF2F4;
+  --color-brown: #1F4E66;
+  --color-yellow: #F2F8FB;
+  --color-yellow-border: #8FA3AD;
+  --color-light-brown: #7A93A0;
+}
+html[data-theme='sakura'] {
+  --color-green: #C2577A;
+  --color-cream: #F7EDF0;
+  --color-brown: #7A3350;
+  --color-yellow: #FFF3F6;
+  --color-yellow-border: #A98E96;
+  --color-light-brown: #A9808F;
+}
+html[data-theme='sunset'] {
+  --color-green: #C4602F;
+  --color-cream: #F6EDE6;
+  --color-brown: #7A3B14;
+  --color-yellow: #FFF3E8;
+  --color-yellow-border: #A8917F;
+  --color-light-brown: #A98A70;
+}
+html[data-theme='lavender'] {
+  --color-green: #7A5AB8;
+  --color-cream: #F0ECF6;
+  --color-brown: #4E3A7A;
+  --color-yellow: #F7F3FF;
+  --color-yellow-border: #9A91AD;
+  --color-light-brown: #8D80A9;
+}
+
+/* Dark themes: shared neutrals + tinted palette per theme */
+html[data-theme='forest-dark'],
+html[data-theme='ocean-dark'],
+html[data-theme='sakura-dark'],
+html[data-theme='sunset-dark'],
+html[data-theme='lavender-dark'] {
+  color-scheme: dark;
+  --color-gray-50: #262a2f; --color-gray-100: #2c3136; --color-gray-200: #3a4047;
+  --color-gray-300: #4a515a; --color-gray-400: #7b838e; --color-gray-500: #9aa2ac;
+  --color-gray-600: #b3bac3; --color-gray-700: #cbd1d8; --color-gray-800: #e2e6ea; --color-gray-900: #f3f4f6;
+  /* category / status tints used by cards */
+  --color-orange-50: #3a2a1d; --color-orange-100: #4a3524; --color-orange-200: #6b4a2e;
+  --color-yellow-50: #38321a; --color-yellow-100: #473f20; --color-yellow-200: #6b5f2a; --color-yellow-900: #f3e7a8;
+  --color-green-50: #1e3324; --color-green-100: #264230; --color-green-200: #35603f;
+  --color-cyan-50: #17323a; --color-cyan-100: #1e414b; --color-cyan-200: #2c5f6d;
+  --color-purple-50: #2d2340; --color-purple-100: #3a2d52; --color-purple-200: #55427a;
+  --color-red-50: #3b1f22; --color-red-100: #4b282c; --color-red-300: #7a3b40;
+  --color-blue-50: #1b2a40; --color-blue-100: #233652;
+}
+html[data-theme$='-dark'] body { color: var(--color-gray-900); }
+html[data-theme$='-dark'] .text-white { color: #fff; }
+/* Sticky notes keep their light paper colors, so keep their text dark */
+html[data-theme$='-dark'] .sticky-note, html[data-theme$='-dark'] .sticky-note * { color: #1f2937; }
+html[data-theme$='-dark'] .sticky-note textarea::placeholder { color: #6b7280; }
+html[data-theme='forest-dark'] {
+  --color-green: #5FAE70;
+  --color-cream: #121815;
+  --color-white: #1B2420;
+  --color-brown: #E3CFA6;
+  --color-yellow: #26302A;
+  --color-yellow-border: #5E6B5F;
+  --color-light-brown: #A89F83;
+}
+html[data-theme='ocean-dark'] {
+  --color-green: #5BA8CC;
+  --color-cream: #0F1519;
+  --color-white: #182229;
+  --color-brown: #BFDDEB;
+  --color-yellow: #1F2D36;
+  --color-yellow-border: #51656F;
+  --color-light-brown: #8FA6B1;
+}
+html[data-theme='sakura-dark'] {
+  --color-green: #E0829F;
+  --color-cream: #1A1216;
+  --color-white: #261A20;
+  --color-brown: #F0C4D2;
+  --color-yellow: #33232B;
+  --color-yellow-border: #735660;
+  --color-light-brown: #B58F9C;
+}
+html[data-theme='sunset-dark'] {
+  --color-green: #E5895A;
+  --color-cream: #181210;
+  --color-white: #241A16;
+  --color-brown: #F2CDB2;
+  --color-yellow: #33241C;
+  --color-yellow-border: #75604F;
+  --color-light-brown: #B89A82;
+}
+html[data-theme='lavender-dark'] {
+  --color-green: #A98BE0;
+  --color-cream: #141118;
+  --color-white: #1F1A27;
+  --color-brown: #D5C8F0;
+  --color-yellow: #2A2335;
+  --color-yellow-border: #615878;
+  --color-light-brown: #A296BD;
+}
+
+/* Buttons that darken the theme's surface color on hover */
+.hover-darken:hover { background-color: color-mix(in srgb, var(--color-yellow) 86%, black); }
+
+/* Subtle Liquid Glass pill buttons */
+.liquid-glass {
+  position: relative;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-cream) 35%, rgba(255, 255, 255, 0.72));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.85),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.035),
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 4px 10px -4px rgba(0, 0, 0, 0.05);
+  transition: background 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.liquid-glass:hover {
+  background: color-mix(in srgb, var(--color-cream) 20%, rgba(255, 255, 255, 0.88));
+  border-color: rgba(0, 0, 0, 0.12);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.75),
+    inset 0 1px 2px rgba(255, 255, 255, 0.95),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.04),
+    0 2px 4px rgba(0, 0, 0, 0.05),
+    0 6px 14px -6px rgba(0, 0, 0, 0.07);
+}
+
+/* Only the inner content shrinks on press; the glass shell stays in place */
+.liquid-glass-content {
+  transition: transform 280ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.liquid-glass:active .liquid-glass-content {
+  transform: scale(0.95);
+}
+
+/* Dark theme subtle smoked liquid glass */
+html[data-theme$='-dark'] .liquid-glass {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.15),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.25),
+    0 1px 2px rgba(0, 0, 0, 0.2),
+    0 4px 10px -4px rgba(0, 0, 0, 0.3);
+}
+html[data-theme$='-dark'] .liquid-glass:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Liquid glass container surface (preserves its own positioning and border-radius) */
+.liquid-glass-surface {
+  background: color-mix(in srgb, var(--color-cream) 35%, rgba(255, 255, 255, 0.72));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(0, 0, 0, 0.09);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.85),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.035),
+    0 2px 4px rgba(0, 0, 0, 0.04),
+    0 6px 16px -6px rgba(0, 0, 0, 0.07);
+}
+html[data-theme$='-dark'] .liquid-glass-surface {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 1px 1.5px rgba(255, 255, 255, 0.15),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.25),
+    0 2px 4px rgba(0, 0, 0, 0.2),
+    0 6px 16px -6px rgba(0, 0, 0, 0.35);
+}
+
+/* Print / Export to PDF: compact portrait itinerary sheet */
+@page {
+  size: portrait;
+  margin: 10mm;
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html,
+  body,
+  .bg-cream {
+    background: #ffffff !important;
+  }
+
+  nav.floating-sidebar,
+  .sidebar-cursor,
+  .no-print {
+    display: none !important;
+  }
+
+  .print-content {
+    margin-left: 0 !important;
+  }
+
+  .print-content > div {
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

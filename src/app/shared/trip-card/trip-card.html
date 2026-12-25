@@ -1,0 +1,32 @@
+<div class="trip-card text-lexend relative w-full bg-white rounded-2xl border border-[#E8E3D6] overflow-hidden flex flex-col cursor-pointer">
+  <!-- Smooth themed perimeter trace on hover -->
+  <svg class="border-trace" aria-hidden="true">
+    <rect x="0" y="0" width="100%" height="100%" rx="14" ry="14" pathLength="100" />
+  </svg>
+  
+  <!-- Image with more height -->
+  <div class="h-52 w-full bg-gray-200">
+    <img
+      [src]="trip.imageUrl || '/assets/images/landing.png'"
+      (error)="$any($event.target).src = '/assets/images/landing.png'"
+      alt="Trip Image"
+      class="w-full h-full object-cover">
+  </div>
+  
+  <!-- Content -->
+  <div class="px-5 py-4 flex flex-col gap-0.5">
+    <!-- Title with flag -->
+    <h3 class="text-xl font-semibold text-brown flex items-center gap-2 tracking-tight leading-snug">
+      <span class="text-2xl leading-none">{{ trip.flag }}</span> 
+      <span>{{ trip.title }}</span>
+    </h3>
+    
+    <!-- Date range -->
+    <p class="text-sm text-light-brown flex items-center gap-1.5 font-regular tracking-tight leading-snug">
+      <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/>
+      </svg>
+      {{ trip.dateRange }}
+    </p>
+  </div>
+</div>

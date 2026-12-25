@@ -1,0 +1,61 @@
+.trip-card {
+  will-change: transform;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms ease;
+}
+
+.trip-card:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--color-green) 35%, #E8E3D6);
+  box-shadow: 0 10px 22px -10px rgba(0, 0, 0, 0.14);
+}
+
+/* Inset by 1.5px so the 2.5px stroke is never clipped by overflow-hidden */
+.border-trace {
+  position: absolute;
+  inset: 1.5px;
+  width: calc(100% - 3px);
+  height: calc(100% - 3px);
+  pointer-events: none;
+  z-index: 20;
+  overflow: visible;
+  opacity: 0;
+  transition: opacity 350ms ease;
+}
+
+.trip-card:hover .border-trace {
+  opacity: 1;
+}
+
+.border-trace rect {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-green) 62%, white);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 24 76;
+  stroke-dashoffset: 100;
+  opacity: 0;
+}
+
+.trip-card:hover .border-trace rect {
+  animation: traceRim 1800ms linear forwards;
+}
+
+@keyframes traceRim {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}

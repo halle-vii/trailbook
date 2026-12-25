@@ -1,0 +1,148 @@
+<div class="w-full space-y-6 tracking-tight">
+  <h1 class="text-3xl font-semibold text-brown">Settings</h1>
+
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+  <!-- Appearance -->
+  <section class="bg-white rounded-3xl shadow-sm p-8">
+    <h2 class="text-2xl font-semibold text-brown mb-1">Appearance</h2>
+    <p class="text-sm text-gray-500 mb-6">Pick a color scheme. It is saved in this browser.</p>
+    <h3 class="text-sm font-semibold uppercase tracking-wide text-light-brown mb-3">Light mode</h3>
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-6">
+      @for (t of themeService.lightThemes; track t.id) {
+        <button
+          (click)="themeService.setTheme(t.id)"
+          class="rounded-2xl p-3 text-left border transition-all hover:-translate-y-0.5 hover:shadow-md"
+          [style.border-color]="themeService.theme() === t.id ? t.accent : (t.mode === 'dark' ? '#3a4047' : '#e5e7eb')"
+          [style.border-width.px]="themeService.theme() === t.id ? 2 : 1"
+          [style.background-color]="t.background">
+          <div class="flex gap-1.5 mb-3">
+            <span class="w-8 h-8 rounded-full" [style.background-color]="t.accent"></span>
+            <span class="w-8 h-8 rounded-full border border-black/10" [style.background-color]="t.surface"></span>
+            <span class="w-8 h-8 rounded-full" [style.background-color]="t.text"></span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="font-medium" [style.color]="t.text">{{ t.name }}</span>
+            @if (themeService.theme() === t.id) { <span [style.color]="t.accent">✓</span> }
+          </div>
+        </button>
+      }
+    </div>
+    <h3 class="text-sm font-semibold uppercase tracking-wide text-light-brown mb-3">Dark mode</h3>
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-6">
+      @for (t of themeService.darkThemes; track t.id) {
+        <button
+          (click)="themeService.setTheme(t.id)"
+          class="rounded-2xl p-3 text-left border transition-all hover:-translate-y-0.5 hover:shadow-md"
+          [style.border-color]="themeService.theme() === t.id ? t.accent : (t.mode === 'dark' ? '#3a4047' : '#e5e7eb')"
+          [style.border-width.px]="themeService.theme() === t.id ? 2 : 1"
+          [style.background-color]="t.background">
+          <div class="flex gap-1.5 mb-3">
+            <span class="w-8 h-8 rounded-full" [style.background-color]="t.accent"></span>
+            <span class="w-8 h-8 rounded-full border border-black/10" [style.background-color]="t.surface"></span>
+            <span class="w-8 h-8 rounded-full" [style.background-color]="t.text"></span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="font-medium" [style.color]="t.text">{{ t.name }}</span>
+            @if (themeService.theme() === t.id) { <span [style.color]="t.accent">✓</span> }
+          </div>
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- Your data -->
+  <section class="bg-white rounded-3xl shadow-sm p-8">
+    <h2 class="text-2xl font-semibold text-brown mb-1">Your data</h2>
+    <p class="text-sm text-gray-500 mb-6">Everything is saved automatically in this browser. It never leaves your device unless you download a backup.</p>
+    <label for="profile-name" class="block text-sm font-medium text-brown mb-1">Your name</label>
+    <input id="profile-name" type="text" [ngModel]="profile.name()" (blur)="profile.setName($any($event.target).value)"
+           placeholder="Used in greetings and backup file names"
+           class="w-full mb-6 px-3 py-2 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green">
+    @let s = stats();
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+      <div class="rounded-xl bg-cream p-3"><div class="text-2xl font-semibold text-brown">{{ s.trips }}</div><div class="text-xs text-gray-500">Trips</div></div>
+      <div class="rounded-xl bg-cream p-3"><div class="text-2xl font-semibold text-brown">{{ s.days }}</div><div class="text-xs text-gray-500">Itinerary days</div></div>
+      <div class="rounded-xl bg-cream p-3"><div class="text-2xl font-semibold text-brown">{{ s.expenses }}</div><div class="text-xs text-gray-500">Expenses</div></div>
+      <div class="rounded-xl bg-cream p-3"><div class="text-2xl font-semibold text-brown">{{ s.size }}</div><div class="text-xs text-gray-500">Used</div></div>
+    </div>
+
+    <div class="flex flex-wrap gap-3 mb-8">
+      <button (click)="downloadBackup()"
+              class="px-4 py-2 bg-yellow border border-yellow-border text-brown rounded-lg hover:bg-cream transition-colors">
+        Download full backup
+      </button>
+    </div>
+
+    <h3 class="font-semibold text-brown mb-2">Export a single trip</h3>
+    <div class="flex flex-wrap gap-3 mb-8">
+      <select [ngModel]="selectedTripId()" (ngModelChange)="selectedTripId.set($event)"
+              class="px-3 py-2 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green">
+        @for (t of trips(); track t.id) { <option [value]="'' + t.id">{{ t.title }}</option> }
+      </select>
+      <button (click)="downloadTrip()" [disabled]="!selectedTripId()"
+              class="px-4 py-2 bg-yellow border border-yellow-border text-brown rounded-lg hover:bg-cream transition-colors disabled:opacity-50">
+        Download trip
+      </button>
+    </div>
+
+    <h3 class="font-semibold text-brown mb-2">Restore from a backup</h3>
+    <label class="inline-block px-4 py-2 bg-yellow border border-yellow-border text-brown rounded-lg hover:bg-cream transition-colors cursor-pointer">
+      Choose backup file…
+      <input type="file" accept="application/json,.json" class="hidden" (change)="onFileSelected($event)">
+    </label>
+
+    @if (importError()) {
+      <p class="mt-3 text-sm text-red-600">{{ importError() }}</p>
+    }
+
+    @if (pendingFile(); as file) {
+      <div class="mt-4 rounded-xl border border-yellow-border bg-yellow p-4 space-y-3">
+        <p class="text-sm text-brown">
+          <span class="font-medium">{{ fileName() }}</span>
+          ({{ file.kind === 'trip' ? 'single trip' : 'full backup' }}) contains
+          {{ pendingSummary()?.trips }} trip(s), {{ pendingSummary()?.days }} itinerary day(s) and {{ pendingSummary()?.expenses }} expense(s).
+        </p>
+        <div class="space-y-2 text-sm text-gray-700">
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input type="radio" name="mode" value="merge" [ngModel]="importMode()" (ngModelChange)="importMode.set($event)" class="mt-1">
+            <span><b>Merge</b>: add what's missing and keep the newer copy of anything that exists in both. Nothing is deleted.</span>
+          </label>
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input type="radio" name="mode" value="replace" [ngModel]="importMode()" (ngModelChange)="importMode.set($event)" class="mt-1">
+            <span><b>Replace</b>: {{ file.kind === 'trip' ? 'overwrite this trip with the file' : 'overwrite everything with the file (your current data is downloaded first as a safety backup)' }}.</span>
+          </label>
+          @if (file.kind === 'trip' && pendingTripExists()) {
+            <label class="flex items-start gap-2 cursor-pointer">
+              <input type="radio" name="mode" value="copy" [ngModel]="importMode()" (ngModelChange)="importMode.set($event)" class="mt-1">
+              <span><b>Import as a copy</b>: keep the existing trip and add this one next to it.</span>
+            </label>
+          }
+        </div>
+        <div class="flex gap-2">
+          <button (click)="confirmImport()"
+                  class="px-4 py-2 bg-green text-white rounded-lg hover:opacity-90 transition-opacity">Restore</button>
+          <button (click)="cancelImport()"
+                  class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">Cancel</button>
+        </div>
+      </div>
+    }
+  </section>
+
+  </div>
+
+  <!-- Reset -->
+  <section class="bg-white rounded-3xl shadow-sm p-8">
+    <h2 class="text-2xl font-semibold text-brown mb-1">Reset</h2>
+    <p class="text-sm text-gray-500 mb-4">Delete all trips, itineraries, budgets and settings from this browser. Download a backup first. Type <b>DELETE</b> to confirm.</p>
+    <div class="flex flex-wrap gap-3">
+      <input type="text" [(ngModel)]="resetText" placeholder="DELETE"
+             class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-400">
+      <button (click)="resetEverything()" [disabled]="resetText.trim().toUpperCase() !== 'DELETE'"
+              class="px-4 py-2 bg-red-50 border border-red-300 text-red-700 rounded-lg hover:bg-red-100 transition-colors disabled:opacity-50">
+        Delete all data
+      </button>
+    </div>
+  </section>
+
+  <p class="text-xs text-gray-400 pb-6">Trailbook stores your data only in this browser. Clearing site data or using a private window will erase it, so keep a backup.</p>
+</div>

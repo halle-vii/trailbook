@@ -1,0 +1,14 @@
+<router-outlet />
+
+@if (showLoader()) {
+  <div
+    class="fixed inset-0 z-50 bg-cream flex flex-col items-center justify-center gap-3 transition-opacity duration-200 pointer-events-none"
+    [class.opacity-0]="fadingOut()"
+    [class.opacity-100]="!fadingOut()">
+    <div class="relative h-24 w-24 flex items-center justify-center">
+      <img src="/assets/icons/Leaf.svg" alt="" class="falling-leaf h-12 w-12" />
+      <div class="leaf-shadow absolute bottom-2 w-8 h-1.5 rounded-full bg-brown/40 blur-[1px]"></div>
+    </div>
+    <p class="text-sm font-medium text-light-brown tracking-tight">{{ loaderMessage() }}</p>
+  </div>
+}

@@ -1,0 +1,24 @@
+.animated-gradient {
+  background: linear-gradient(45deg, #387945, #4A9A5E, #3B82F6, #60A5FA, #387945);
+  background-size: 400% 400%;
+  animation: gradientMove 8s ease infinite;
+}
+
+@keyframes gradientMove {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* Ensure Paper Shaders canvas fills container */
+#waterContainer canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
