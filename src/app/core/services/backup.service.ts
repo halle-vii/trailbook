@@ -6,6 +6,7 @@ export interface BackupData {
   trips: any[];
   budgets: any[];
   expenses: any[];
+  bookings?: any[];
   itineraries: Record<string, any[]>;
   settings?: Record<string, unknown>;
 }
@@ -47,6 +48,7 @@ export class BackupService {
       trips: this.storage.get<any[]>('trips', []),
       budgets: this.storage.get<any[]>('budgets', []),
       expenses: this.storage.get<any[]>('expenses', []),
+      bookings: this.storage.get<any[]>('bookings', []),
       itineraries,
       settings: this.storage.get<Record<string, unknown>>('settings', {})
     };
@@ -69,6 +71,7 @@ export class BackupService {
         trips: all.trips.filter(t => String(t.id) === id),
         budgets: all.budgets.filter(b => String(b.tripId) === id),
         expenses: all.expenses.filter(e => String(e.tripId) === id),
+        bookings: (all.bookings ?? []).filter(b => String(b.tripId) === id),
         itineraries: all.itineraries[id] ? { [id]: all.itineraries[id] } : {}
       }
     };
@@ -115,6 +118,7 @@ export class BackupService {
       trips: Array.isArray(d.trips) ? d.trips : [],
       budgets: Array.isArray(d.budgets) ? d.budgets : [],
       expenses: Array.isArray(d.expenses) ? d.expenses : [],
+      bookings: Array.isArray(d.bookings) ? d.bookings : [],
       itineraries: d.itineraries && typeof d.itineraries === 'object' ? d.itineraries : {},
       settings: d.settings && typeof d.settings === 'object' ? d.settings : undefined
     };
@@ -148,6 +152,7 @@ export class BackupService {
         trips: current.trips.filter(t => !ids.has(String(t.id))),
         budgets: current.budgets.filter(b => !ids.has(String(b.tripId))),
         expenses: current.expenses.filter(e => !ids.has(String(e.tripId))),
+        bookings: (current.bookings ?? []).filter(b => !ids.has(String(b.tripId))),
         itineraries: Object.fromEntries(Object.entries(current.itineraries).filter(([id]) => !ids.has(id))),
         settings: current.settings
       };
@@ -174,6 +179,7 @@ export class BackupService {
     this.storage.set('trips', data.trips);
     this.storage.set('budgets', data.budgets);
     this.storage.set('expenses', data.expenses);
+    this.storage.set('bookings', data.bookings ?? []);
     if (data.settings) this.storage.set('settings', data.settings);
     for (const [id, days] of Object.entries(data.itineraries)) {
       this.storage.set('itinerary:' + id, days);
@@ -207,6 +213,7 @@ export class BackupService {
       trips: mergeById(cur.trips, inc.trips, t => String(t.id)),
       budgets: mergeById(cur.budgets, inc.budgets, b => String(b.tripId)),
       expenses: mergeById(cur.expenses, inc.expenses, e => String(e.id)),
+      bookings: mergeById(cur.bookings ?? [], inc.bookings ?? [], b => String(b.id)),
       itineraries,
       settings: cur.settings
     };

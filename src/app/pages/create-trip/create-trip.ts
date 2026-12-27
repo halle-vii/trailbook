@@ -36,7 +36,9 @@ export class CreateTrip {
   title = signal('');
   startDate = signal('');
   endDate = signal('');
-  selectedCountry = signal<Country | null>(null);
+  readonly maxCountries = 4;
+  selectedCountries = signal<Country[]>([]);
+  countrySearch = signal('');
   isDropdownOpen = signal(false);
   budgetText = '';
   budgetAmount: number | null = null;
@@ -239,13 +241,41 @@ export class CreateTrip {
     { name: 'Zimbabwe', code: 'ZW', flag: '🇿🇼' },
   ];
 
-  toggleDropdown() {
-    this.isDropdownOpen.set(!this.isDropdownOpen());
+  get filteredCountries(): Country[] {
+    const q = this.countrySearch().trim().toLowerCase();
+    if (!q) return this.countries;
+    return this.countries.filter(c => c.name.toLowerCase().includes(q));
   }
 
-  selectCountry(country: Country) {
-    this.selectedCountry.set(country);
-    this.isDropdownOpen.set(false);
+  toggleDropdown() {
+    this.isDropdownOpen.set(!this.isDropdownOpen());
+    if (!this.isDropdownOpen()) {
+      this.countrySearch.set('');
+    }
+  }
+
+  isCountrySelected(country: Country): boolean {
+    return this.selectedCountries().some(c => c.code === country.code);
+  }
+
+  toggleCountry(country: Country) {
+    const current = this.selectedCountries();
+    if (current.some(c => c.code === country.code)) {
+      this.selectedCountries.set(current.filter(c => c.code !== country.code));
+      return;
+    }
+    if (current.length >= this.maxCountries) return;
+    const next = [...current, country];
+    this.selectedCountries.set(next);
+    if (next.length >= this.maxCountries) {
+      this.isDropdownOpen.set(false);
+      this.countrySearch.set('');
+    }
+  }
+
+  removeCountry(code: string, event?: Event) {
+    event?.stopPropagation();
+    this.selectedCountries.set(this.selectedCountries().filter(c => c.code !== code));
   }
 
   get currencies() {
@@ -269,7 +299,7 @@ export class CreateTrip {
 
   private validate(): string | null {
     if (!this.title().trim()) return 'Please give your trip a title.';
-    if (!this.selectedCountry()) return 'Please choose a country.';
+    if (this.selectedCountries().length === 0) return 'Please choose at least one country.';
     if (!this.startDate() || !this.endDate()) return 'Please choose a start and end date.';
     if (this.endDate() < this.startDate()) return 'The end date cannot be before the start date.';
     if (this.budgetAmount === null) return 'Please enter an initial budget (0 is fine).';
@@ -282,32 +312,38 @@ export class CreateTrip {
     if (problem || this.creating()) return;
     this.creating.set(true);
 
-    const country = this.selectedCountry()!;
+    const picked = this.selectedCountries().slice(0, this.maxCountries);
     const start = this.tripService.parseIso(this.startDate());
     const end = this.tripService.parseIso(this.endDate());
     const id = Date.now();
 
-    // Cover photo: try Unsplash, fall back to the default artwork
-    let imageUrl = '/assets/images/landing.png';
-    try {
-      const photos = await this.unsplash.searchPlacePhotos(country.name, 1);
-      if (photos.length > 0) {
-        imageUrl = photos[0].urls.regular;
-        await this.unsplash.trackDownload(photos[0].links.download_location);
-      }
-    } catch {
-      /* keep fallback */
-    }
+    // Fetch up to 4 cover photos (one per country) in parallel for collage thumbnails
+    const imageUrls = await Promise.all(
+      picked.map(async country => {
+        try {
+          const photos = await this.unsplash.searchPlacePhotos(country.name, 1);
+          if (photos.length > 0) {
+            await this.unsplash.trackDownload(photos[0].links.download_location);
+            return photos[0].urls.regular;
+          }
+        } catch {
+          /* keep fallback */
+        }
+        return '/assets/images/landing.png';
+      })
+    );
 
     this.tripService.add({
       id,
       title: this.title().trim(),
-      flag: country.flag,
-      country: country.name,
+      flag: picked.map(c => c.flag).join(' '),
+      country: picked[0].name,
+      countries: picked,
       dateRange: `${this.tripService.formatLong(start)} - ${this.tripService.formatLong(end)}`,
       startDate: this.startDate(),
       endDate: this.endDate(),
-      imageUrl
+      imageUrl: imageUrls[0] || '/assets/images/landing.png',
+      imageUrls
     });
     this.budgetService.setBudget({
       tripId: String(id),

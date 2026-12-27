@@ -3,7 +3,7 @@
 
   <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
   <!-- Appearance -->
-  <section class="bg-white rounded-3xl shadow-sm p-8">
+  <section class="bg-white rounded-3xl shadow-sm p-5 sm:p-8">
     <h2 class="text-2xl font-semibold text-brown mb-1">Appearance</h2>
     <p class="text-sm text-gray-500 mb-6">Pick a color scheme. It is saved in this browser.</p>
     <h3 class="text-sm font-semibold uppercase tracking-wide text-light-brown mb-3">Light mode</h3>
@@ -51,7 +51,7 @@
   </section>
 
   <!-- Your data -->
-  <section class="bg-white rounded-3xl shadow-sm p-8">
+  <section class="bg-white rounded-3xl shadow-sm p-5 sm:p-8">
     <h2 class="text-2xl font-semibold text-brown mb-1">Your data</h2>
     <p class="text-sm text-gray-500 mb-6">Everything is saved automatically in this browser. It never leaves your device unless you download a backup.</p>
     <label for="profile-name" class="block text-sm font-medium text-brown mb-1">Your name</label>
@@ -75,10 +75,15 @@
 
     <h3 class="font-semibold text-brown mb-2">Export a single trip</h3>
     <div class="flex flex-wrap gap-3 mb-8">
-      <select [ngModel]="selectedTripId()" (ngModelChange)="selectedTripId.set($event)"
-              class="px-3 py-2 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green">
-        @for (t of trips(); track t.id) { <option [value]="'' + t.id">{{ t.title }}</option> }
-      </select>
+      <div class="relative inline-flex items-center w-full sm:w-auto max-w-full">
+        <select [ngModel]="selectedTripId()" (ngModelChange)="selectedTripId.set($event)"
+                class="appearance-none w-full sm:w-auto max-w-full pl-3.5 pr-9 py-2 bg-white border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green cursor-pointer">
+          @for (t of trips(); track t.id) { <option [value]="'' + t.id">{{ t.title }}</option> }
+        </select>
+        <svg class="w-4 h-4 pointer-events-none absolute right-3 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+        </svg>
+      </div>
       <button (click)="downloadTrip()" [disabled]="!selectedTripId()"
               class="px-4 py-2 bg-yellow border border-yellow-border text-brown rounded-lg hover:bg-cream transition-colors disabled:opacity-50">
         Download trip
@@ -131,12 +136,12 @@
   </div>
 
   <!-- Reset -->
-  <section class="bg-white rounded-3xl shadow-sm p-8">
+  <section class="bg-white rounded-3xl shadow-sm p-5 sm:p-8">
     <h2 class="text-2xl font-semibold text-brown mb-1">Reset</h2>
     <p class="text-sm text-gray-500 mb-4">Delete all trips, itineraries, budgets and settings from this browser. Download a backup first. Type <b>DELETE</b> to confirm.</p>
     <div class="flex flex-wrap gap-3">
       <input type="text" [(ngModel)]="resetText" placeholder="DELETE"
-             class="px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-400">
+             class="w-full sm:w-auto px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-400">
       <button (click)="resetEverything()" [disabled]="resetText.trim().toUpperCase() !== 'DELETE'"
               class="px-4 py-2 bg-red-50 border border-red-300 text-red-700 rounded-lg hover:bg-red-100 transition-colors disabled:opacity-50">
         Delete all data

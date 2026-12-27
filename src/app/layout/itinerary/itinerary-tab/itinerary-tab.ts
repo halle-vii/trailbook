@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, signal, effect, OnInit, HostListener } from '@angular/core';
+import { Component, Input, Output, EventEmitter, signal, effect, OnInit, HostListener, computed } from '@angular/core';
 import { StorageService } from '../../../core/services/storage.service';
 import { TripService } from '../../../core/services/trip.service';
 import { CommonModule } from '@angular/common';
@@ -6,6 +6,10 @@ import { FormsModule } from '@angular/forms';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { NominatimService, PlaceResult } from '../../../core/services/nominatim.service';
 import { UnsplashService } from '../../../core/services/unsplash.service';
+import { WeatherService, DayWeather } from '../../../core/services/weather.service';
+import { BookingService, Booking, BookingType, BOOKING_TYPES } from '../../../core/services/booking.service';
+import { BookingParserService } from '../../../core/services/booking-parser.service';
+import { DayMapComponent } from '../../../shared/day-map/day-map';
 
 interface Trip {
   id: string;
@@ -13,6 +17,8 @@ interface Trip {
   flag: string;
   startDate: string;
   endDate: string;
+  countries?: { name: string; code: string; flag: string }[];
+  imageUrls?: string[];
 }
 
 interface ScheduleItem {
@@ -38,6 +44,8 @@ interface Place {
   address: string;
   hours: string;
   imageUrl: string;
+  lat?: number;
+  lng?: number;
 }
 
 interface DayItinerary {
@@ -46,6 +54,7 @@ interface DayItinerary {
   day: string;
   dayOfWeek: string;
   title: string;
+  country?: string;
   scheduleExpanded: boolean;
   placesExpanded: boolean;
   notesExpanded: boolean;
@@ -57,7 +66,7 @@ interface DayItinerary {
 @Component({
   selector: 'app-itinerary-tab',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DayMapComponent],
   templateUrl: './itinerary-tab.html',
   styleUrl: './itinerary-tab.css'
 })
@@ -91,6 +100,7 @@ export class ItineraryTab implements OnInit {
   showSearchResults = signal(false);
   searchError = signal<string | null>(null);
   tripImageUrl = signal<string>('/assets/images/landing.png');
+  tripImageUrls = signal<string[]>([]);
   isLoadingTripImage = signal(false);
   showImageEditor = signal(false);
   customImageUrl = signal('');
@@ -114,11 +124,56 @@ export class ItineraryTab implements OnInit {
 
   itinerary = signal<DayItinerary[]>([]);
 
+  // Day map toggles
+  dayMapOpen = signal<Record<number, boolean>>({});
+
+  // Weather forecast keyed by YYYY-MM-DD (single-country trips)
+  weatherByDate = signal<Record<string, DayWeather>>({});
+  // Weather forecasts keyed by country name -> YYYY-MM-DD (multi-country trips)
+  weatherByCountry = signal<Record<string, Record<string, DayWeather>>>({});
+
+  // Drag-and-drop state
+  draggedSchedule: { dayIndex: number; itemIndex: number } | null = null;
+  draggedPlace: { dayIndex: number; placeIndex: number } | null = null;
+
+  // Bookings & Reservations state
+  bookingTypes = BOOKING_TYPES;
+  bookingsExpanded = signal(true);
+  editingBookingId = signal<string | null>(null);
+  copiedBookingId = signal<string | null>(null);
+  scanningBooking = signal(false);
+  scanStatus = signal('');
+  scanFeedback = signal<string | null>(null);
+  scanError = signal<string | null>(null);
+  bookingForm: {
+    type: BookingType;
+    title: string;
+    confirmationCode: string;
+    startDateTime: string;
+    endDateTime: string;
+    location: string;
+    notes: string;
+    link: string;
+  } = {
+    type: 'flight',
+    title: '',
+    confirmationCode: '',
+    startDateTime: '',
+    endDateTime: '',
+    location: '',
+    notes: '',
+    link: '',
+  };
+  tripBookings = computed(() => (this.trip ? this.bookingService.getForTrip(this.trip.id) : []));
+
   constructor(
     private nominatimService: NominatimService,
     private unsplashService: UnsplashService,
     private storage: StorageService,
-    private tripService: TripService
+    private tripService: TripService,
+    private weatherService: WeatherService,
+    public bookingService: BookingService,
+    private bookingParser: BookingParserService
   ) {
     // Autosave the itinerary once the saved copy (if any) has been loaded
     effect(() => {
@@ -148,8 +203,336 @@ export class ItineraryTab implements OnInit {
     }
     this.storageLoaded = true;
     this.itinerary.set([...this.itinerary()]);
-    // Fetch trip image based on country/title
-    this.fetchTripImage();
+    // Use stored multi-country collage or single cover photo if available
+    const storedTrip = this.tripService.getAll().find(t => String(t.id) === String(this.trip.id));
+    const existingUrls = (this.trip.imageUrls ?? storedTrip?.imageUrls ?? []).filter(Boolean).slice(0, 4);
+    if (existingUrls.length > 0) {
+      this.tripImageUrls.set(existingUrls);
+      this.tripImageUrl.set(existingUrls[0]);
+    } else if (storedTrip?.imageUrl && storedTrip.imageUrl !== '/assets/images/landing.png') {
+      this.tripImageUrl.set(storedTrip.imageUrl);
+      this.tripImageUrls.set([storedTrip.imageUrl]);
+    } else {
+      // Fetch trip image based on country/title
+      this.fetchTripImage();
+    }
+    // Fetch Open-Meteo weather forecast when dates are within ~16 days
+    this.loadWeather();
+  }
+
+  get tripCountries(): { name: string; code: string; flag: string }[] {
+    if (this.trip?.countries?.length) return this.trip.countries;
+    const stored = this.tripService.getAll().find(t => String(t.id) === String(this.trip?.id));
+    return stored?.countries ?? [];
+  }
+
+  get isMultiCountry(): boolean {
+    return this.tripCountries.length > 1;
+  }
+
+  private async loadWeather() {
+    const days = this.itinerary();
+    if (!days.length) return;
+
+    // Multi-country trip: only fetch weather for countries explicitly assigned to days
+    if (this.isMultiCountry) {
+      const assigned = Array.from(new Set(days.map(d => d.country).filter((c): c is string => !!c)));
+      await Promise.all(assigned.map(country => this.loadWeatherForCountry(country)));
+      return;
+    }
+
+    // Single-country trip: automatically fetch weather for the trip destination
+    let coords: { lat: number; lng: number } | null = null;
+    for (const day of days) {
+      const mapped = day.places.find(p => typeof p.lat === 'number' && typeof p.lng === 'number');
+      if (mapped && mapped.lat !== undefined && mapped.lng !== undefined) {
+        coords = { lat: mapped.lat, lng: mapped.lng };
+        break;
+      }
+    }
+
+    const storedTrip = this.tripService.getAll().find(t => String(t.id) === String(this.trip.id));
+    const queries = [this.trip.title].filter(Boolean);
+    const forecast = await this.weatherService.getForecastForTrip(coords, queries, storedTrip?.country);
+    this.weatherByDate.set(forecast);
+  }
+
+  private async loadWeatherForCountry(countryName: string) {
+    if (!countryName || this.weatherByCountry()[countryName]) return;
+    const forecast = await this.weatherService.getForecastForTrip(null, [], countryName);
+    this.weatherByCountry.update(map => ({ ...map, [countryName]: forecast }));
+  }
+
+  setDayCountry(dayIndex: number, countryName: string) {
+    const days = this.itinerary();
+    if (!days[dayIndex]) return;
+    days[dayIndex].country = countryName || undefined;
+    this.itinerary.set([...days]);
+    if (countryName) {
+      this.loadWeatherForCountry(countryName);
+    }
+  }
+
+  private getIsoDateForDay(day: DayItinerary, dayIndex: number): string | null {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(day.date)) {
+      return day.date;
+    }
+    const startIso = this.tripService.toIso(this.trip.startDate);
+    if (!startIso) return null;
+    const d = this.tripService.parseIso(startIso);
+    d.setDate(d.getDate() + dayIndex);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const dayStr = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${dayStr}`;
+  }
+
+  getWeatherForDay(day: DayItinerary, dayIndex: number): DayWeather | null {
+    const isoDate = this.getIsoDateForDay(day, dayIndex);
+    if (!isoDate) return null;
+
+    if (this.isMultiCountry) {
+      if (!day.country) return null;
+      return this.weatherByCountry()[day.country]?.[isoDate] ?? null;
+    }
+
+    return this.weatherByDate()[isoDate] ?? null;
+  }
+
+  // ---- Maps & Directions ----
+  getGoogleMapsUrl(place: Place): string {
+    if (typeof place.lat === 'number' && typeof place.lng === 'number') {
+      return `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
+    }
+    const q = [place.name, place.address].filter(Boolean).join(', ');
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+  }
+
+  hasMappedPlaces(day: DayItinerary): boolean {
+    return day.places.some(p => typeof p.lat === 'number' && typeof p.lng === 'number');
+  }
+
+  isDayMapOpen(dayIndex: number): boolean {
+    return !!this.dayMapOpen()[dayIndex];
+  }
+
+  toggleDayMap(dayIndex: number) {
+    this.dayMapOpen.update(state => ({ ...state, [dayIndex]: !state[dayIndex] }));
+  }
+
+  // ---- Reorder & Move Between Days ----
+  moveScheduleItem(dayIndex: number, itemIndex: number, delta: -1 | 1) {
+    const days = this.itinerary();
+    const list = days[dayIndex]?.schedule;
+    if (!list) return;
+    const targetIndex = itemIndex + delta;
+    if (targetIndex < 0 || targetIndex >= list.length) return;
+    const [moved] = list.splice(itemIndex, 1);
+    list.splice(targetIndex, 0, moved);
+    this.itinerary.set([...days]);
+  }
+
+  moveScheduleToDay(fromDayIndex: number, itemIndex: number, toDayIndex: number) {
+    if (fromDayIndex === toDayIndex) return;
+    const days = this.itinerary();
+    if (!days[fromDayIndex] || !days[toDayIndex]) return;
+    const [moved] = days[fromDayIndex].schedule.splice(itemIndex, 1);
+    if (!moved) return;
+    days[toDayIndex].scheduleExpanded = true;
+    days[toDayIndex].schedule.push(moved);
+    this.itinerary.set([...days]);
+  }
+
+  onScheduleDragStart(dayIndex: number, itemIndex: number) {
+    this.draggedSchedule = { dayIndex, itemIndex };
+  }
+
+  onScheduleDragOver(event: DragEvent) {
+    if (this.draggedSchedule) {
+      event.preventDefault();
+    }
+  }
+
+  onScheduleDrop(targetDayIndex: number, targetItemIndex: number, event: DragEvent) {
+    event.preventDefault();
+    if (!this.draggedSchedule) return;
+    const { dayIndex: fromDay, itemIndex: fromIndex } = this.draggedSchedule;
+    this.draggedSchedule = null;
+    if (fromDay === targetDayIndex && fromIndex === targetItemIndex) return;
+
+    const days = this.itinerary();
+    const [moved] = days[fromDay].schedule.splice(fromIndex, 1);
+    if (!moved) return;
+    days[targetDayIndex].schedule.splice(targetItemIndex, 0, moved);
+    this.itinerary.set([...days]);
+  }
+
+  movePlace(dayIndex: number, placeIndex: number, delta: -1 | 1) {
+    const days = this.itinerary();
+    const list = days[dayIndex]?.places;
+    if (!list) return;
+    const targetIndex = placeIndex + delta;
+    if (targetIndex < 0 || targetIndex >= list.length) return;
+    const [moved] = list.splice(placeIndex, 1);
+    list.splice(targetIndex, 0, moved);
+    this.itinerary.set([...days]);
+  }
+
+  movePlaceToDay(fromDayIndex: number, placeIndex: number, toDayIndex: number) {
+    if (fromDayIndex === toDayIndex) return;
+    const days = this.itinerary();
+    if (!days[fromDayIndex] || !days[toDayIndex]) return;
+    const [moved] = days[fromDayIndex].places.splice(placeIndex, 1);
+    if (!moved) return;
+    days[toDayIndex].placesExpanded = true;
+    days[toDayIndex].places.push(moved);
+    this.itinerary.set([...days]);
+  }
+
+  onPlaceDragStart(dayIndex: number, placeIndex: number) {
+    this.draggedPlace = { dayIndex, placeIndex };
+  }
+
+  onPlaceDragOver(event: DragEvent) {
+    if (this.draggedPlace) {
+      event.preventDefault();
+    }
+  }
+
+  onPlaceDrop(targetDayIndex: number, targetPlaceIndex: number, event: DragEvent) {
+    event.preventDefault();
+    if (!this.draggedPlace) return;
+    const { dayIndex: fromDay, placeIndex: fromIndex } = this.draggedPlace;
+    this.draggedPlace = null;
+    if (fromDay === targetDayIndex && fromIndex === targetPlaceIndex) return;
+
+    const days = this.itinerary();
+    const [moved] = days[fromDay].places.splice(fromIndex, 1);
+    if (!moved) return;
+    days[targetDayIndex].places.splice(targetPlaceIndex, 0, moved);
+    this.itinerary.set([...days]);
+  }
+
+  // ---- Bookings & Reservations ----
+  startAddBooking() {
+    this.bookingsExpanded.set(true);
+    this.scanFeedback.set(null);
+    this.scanError.set(null);
+    this.bookingForm = {
+      type: 'flight',
+      title: '',
+      confirmationCode: '',
+      startDateTime: '',
+      endDateTime: '',
+      location: '',
+      notes: '',
+      link: '',
+    };
+    this.editingBookingId.set('new');
+  }
+
+  async onBookingDocumentSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    this.bookingsExpanded.set(true);
+    if (!this.editingBookingId()) {
+      this.startAddBooking();
+    }
+
+    this.scanningBooking.set(true);
+    this.scanStatus.set('Preparing scan…');
+    this.scanFeedback.set(null);
+    this.scanError.set(null);
+
+    try {
+      const parsed = await this.bookingParser.scanFile(file, status => this.scanStatus.set(status));
+      this.bookingForm = {
+        type: parsed.type,
+        title: parsed.title || this.bookingForm.title,
+        confirmationCode: parsed.confirmationCode ?? this.bookingForm.confirmationCode,
+        startDateTime: parsed.startDateTime ?? this.bookingForm.startDateTime,
+        endDateTime: parsed.endDateTime ?? this.bookingForm.endDateTime,
+        location: parsed.location ?? this.bookingForm.location,
+        notes: parsed.notes ?? this.bookingForm.notes,
+        link: parsed.link ?? this.bookingForm.link,
+      };
+
+      if (parsed.detectedFields.length > 0) {
+        this.scanFeedback.set(`Auto-filled from "${file.name}": ${parsed.detectedFields.join(', ')}. Review and save below.`);
+      } else {
+        this.scanFeedback.set(`Scanned "${file.name}", but couldn't match standard booking fields. You can fill them in manually below.`);
+      }
+    } catch (error) {
+      console.error('Booking document scan failed:', error);
+      this.scanError.set('Could not scan that file. Try a clearer PDF, screenshot, or text confirmation.');
+    } finally {
+      this.scanningBooking.set(false);
+      this.scanStatus.set('');
+    }
+  }
+
+  startEditBooking(booking: Booking) {
+    this.bookingsExpanded.set(true);
+    this.bookingForm = {
+      type: booking.type,
+      title: booking.title,
+      confirmationCode: booking.confirmationCode ?? '',
+      startDateTime: booking.startDateTime ?? '',
+      endDateTime: booking.endDateTime ?? '',
+      location: booking.location ?? '',
+      notes: booking.notes ?? '',
+      link: booking.link ?? '',
+    };
+    this.editingBookingId.set(booking.id);
+  }
+
+  saveBooking() {
+    const title = this.bookingForm.title.trim();
+    if (!title) return;
+
+    const payload = {
+      type: this.bookingForm.type,
+      title,
+      confirmationCode: this.bookingForm.confirmationCode.trim() || undefined,
+      startDateTime: this.bookingForm.startDateTime.trim() || undefined,
+      endDateTime: this.bookingForm.endDateTime.trim() || undefined,
+      location: this.bookingForm.location.trim() || undefined,
+      notes: this.bookingForm.notes.trim() || undefined,
+      link: this.bookingForm.link.trim() || undefined,
+    };
+
+    const id = this.editingBookingId();
+    if (id === 'new') {
+      this.bookingService.add({ tripId: this.trip.id, ...payload });
+    } else if (id) {
+      this.bookingService.update(id, payload);
+    }
+    this.editingBookingId.set(null);
+  }
+
+  cancelBookingEdit() {
+    this.editingBookingId.set(null);
+  }
+
+  deleteBooking(id: string) {
+    this.bookingService.delete(id);
+    if (this.editingBookingId() === id) {
+      this.editingBookingId.set(null);
+    }
+  }
+
+  copyConfirmationCode(booking: Booking) {
+    if (!booking.confirmationCode) return;
+    navigator.clipboard?.writeText(booking.confirmationCode).catch(() => {});
+    this.copiedBookingId.set(booking.id);
+    setTimeout(() => {
+      if (this.copiedBookingId() === booking.id) {
+        this.copiedBookingId.set(null);
+      }
+    }, 1500);
   }
 
   private async fetchTripImage() {
@@ -176,16 +559,31 @@ export class ItineraryTab implements OnInit {
   }
 
   async refreshTripImage() {
-    // Get a new random image for the trip
+    // Get new random image(s) for the trip (per country for multi-country trips)
     try {
       this.isLoadingTripImage.set(true);
-      const searchQuery = this.trip.title.replace(/\d+/g, '').trim();
-      
-      const photo = await this.unsplashService.getRandomPlacePhoto(searchQuery);
-      
-      if (photo) {
-        await this.unsplashService.trackDownload(photo.links.download_location);
-        this.tripImageUrl.set(photo.urls.regular);
+      const countries = this.trip.countries?.slice(0, 4) ?? [];
+      if (countries.length > 1) {
+        const urls = await Promise.all(
+          countries.map(async c => {
+            const photo = await this.unsplashService.getRandomPlacePhoto(c.name);
+            if (photo) {
+              await this.unsplashService.trackDownload(photo.links.download_location);
+              return photo.urls.regular;
+            }
+            return '/assets/images/landing.png';
+          })
+        );
+        this.tripImageUrls.set(urls);
+        this.tripImageUrl.set(urls[0]);
+      } else {
+        const searchQuery = countries[0]?.name ?? this.trip.title.replace(/\d+/g, '').trim();
+        const photo = await this.unsplashService.getRandomPlacePhoto(searchQuery);
+        if (photo) {
+          await this.unsplashService.trackDownload(photo.links.download_location);
+          this.tripImageUrl.set(photo.urls.regular);
+          this.tripImageUrls.set([photo.urls.regular]);
+        }
       }
     } catch (error) {
       console.error('Failed to refresh trip image:', error);
@@ -220,6 +618,7 @@ export class ItineraryTab implements OnInit {
       reader.onload = (e) => {
         const result = e.target?.result as string;
         this.tripImageUrl.set(result);
+        this.tripImageUrls.set([result]);
         this.showImageEditor.set(false);
       };
       reader.readAsDataURL(file);
@@ -233,6 +632,7 @@ export class ItineraryTab implements OnInit {
       try {
         new URL(url);
         this.tripImageUrl.set(url);
+        this.tripImageUrls.set([url]);
         this.customImageUrl.set('');
         this.showImageEditor.set(false);
       } catch {
@@ -299,19 +699,24 @@ export class ItineraryTab implements OnInit {
     try {
       // Fetch photo from Unsplash
       this.fetchPlacePhoto(placeResult).then(imageUrl => {
-        // Convert to Place format
+        // Convert to Place format (preserve coordinates for Maps & Day Map View)
         const newPlace: Place = {
           id: placeResult.id,
           name: placeResult.name,
           address: placeResult.address,
           hours: 'Hours not available', // OpenStreetMap doesn't always have opening hours
-          imageUrl: imageUrl
+          imageUrl: imageUrl,
+          lat: placeResult.location?.lat,
+          lng: placeResult.location?.lng
         };
 
         // Add to itinerary
         const days = this.itinerary();
         days[dayIndex].places.push(newPlace);
         this.itinerary.set([...days]);
+        if (Object.keys(this.weatherByDate()).length === 0) {
+          this.loadWeather();
+        }
       });
 
       // Clear search

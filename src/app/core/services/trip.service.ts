@@ -1,16 +1,26 @@
 import { Injectable } from '@angular/core';
 import { StorageService } from './storage.service';
 
+export interface TripCountry {
+  name: string;
+  code: string;
+  flag: string;
+}
+
 export interface StoredTrip {
   id: number;
   title: string;
   flag: string;
   dateRange: string;
   imageUrl: string;
+  /** Up to 4 cover photos for multi-country collage thumbnails */
+  imageUrls?: string[];
   /** ISO dates (yyyy-mm-dd), present on trips created in the app */
   startDate?: string;
   endDate?: string;
   country?: string;
+  /** Up to 4 countries for multi-country trips */
+  countries?: TripCountry[];
 }
 
 /** Trip as the itinerary page expects it */
@@ -20,6 +30,8 @@ export interface TripView {
   flag: string;
   startDate: string;
   endDate: string;
+  countries?: TripCountry[];
+  imageUrls?: string[];
 }
 
 export interface BlankDay {
@@ -101,7 +113,15 @@ export class TripService {
     } else {
       [start = '', end = ''] = trip.dateRange.split(' - ');
     }
-    return { id: String(trip.id), title: trip.title, flag: trip.flag, startDate: start, endDate: end };
+    return {
+      id: String(trip.id),
+      title: trip.title,
+      flag: trip.flag,
+      startDate: start,
+      endDate: end,
+      countries: trip.countries,
+      imageUrls: trip.imageUrls
+    };
   }
 
   parseIso(iso: string): Date {

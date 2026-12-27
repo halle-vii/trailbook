@@ -125,6 +125,7 @@ export class Itinerary {
     if (this.activeTab() === tab) return;
     this.activeTab.set(tab);
     this.slimeToggle.update(v => (v === 1 ? 2 : 1));
+    window.scrollTo({ top: 0 });
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { tab },

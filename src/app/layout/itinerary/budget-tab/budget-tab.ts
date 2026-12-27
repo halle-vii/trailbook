@@ -39,8 +39,90 @@ export class BudgetTab {
   editingId = signal<string | null>(null);
   sortMenuOpen = signal<boolean>(false);
   emojiPickerOpen = signal<boolean>(false);
-  editForm: { name: string; date: string; link: string; emoji: string; category: ExpenseCategory; amount: number | null; currency: string } =
-    { name: '', date: '', link: '', emoji: '', category: 'Miscellaneous', amount: null, currency: 'PHP' };
+  editForm: {
+    name: string;
+    date: string;
+    link: string;
+    emoji: string;
+    category: ExpenseCategory;
+    amount: number | null;
+    currency: string;
+    paidBy: string;
+    splitWithText: string;
+  } = {
+    name: '',
+    date: '',
+    link: '',
+    emoji: '',
+    category: 'Miscellaneous',
+    amount: null,
+    currency: 'PHP',
+    paidBy: '',
+    splitWithText: ''
+  };
+
+  /** All unique traveler names mentioned in this trip's split expenses */
+  knownTravelers = computed(() => {
+    const names = new Set<string>();
+    for (const e of this.budgetService.getExpenses(this.trip.id)) {
+      if (e.paidBy?.trim()) names.add(e.paidBy.trim());
+      for (const p of e.splitWith ?? []) {
+        if (p.trim()) names.add(p.trim());
+      }
+    }
+    return Array.from(names);
+  });
+
+  hasSplitExpenses = computed(() =>
+    this.budgetService.getExpenses(this.trip.id).some(e => e.paidBy && e.splitWith && e.splitWith.length > 0)
+  );
+
+  /** Minimal "who owes whom" settlements converted into displayCurrency */
+  settlements = computed(() => {
+    const balances = new Map<string, number>();
+    const expenses = this.budgetService.getExpenses(this.trip.id);
+
+    for (const e of expenses) {
+      const payer = e.paidBy?.trim();
+      const participants = (e.splitWith ?? []).map(s => s.trim()).filter(Boolean);
+      if (!payer || participants.length === 0) continue;
+
+      const amount = this.getConvertedAmount(e);
+      if (amount <= 0) continue;
+
+      balances.set(payer, (balances.get(payer) ?? 0) + amount);
+      const share = amount / participants.length;
+      for (const person of participants) {
+        balances.set(person, (balances.get(person) ?? 0) - share);
+      }
+    }
+
+    const debtors: { name: string; amount: number }[] = [];
+    const creditors: { name: string; amount: number }[] = [];
+
+    for (const [name, net] of balances.entries()) {
+      if (net < -0.01) debtors.push({ name, amount: -net });
+      else if (net > 0.01) creditors.push({ name, amount: net });
+    }
+
+    debtors.sort((a, b) => b.amount - a.amount);
+    creditors.sort((a, b) => b.amount - a.amount);
+
+    const transfers: { from: string; to: string; amount: number }[] = [];
+    let i = 0;
+    let j = 0;
+    while (i < debtors.length && j < creditors.length) {
+      const pay = Math.min(debtors[i].amount, creditors[j].amount);
+      if (pay > 0.01) {
+        transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: pay });
+      }
+      debtors[i].amount -= pay;
+      creditors[j].amount -= pay;
+      if (debtors[i].amount <= 0.01) i++;
+      if (creditors[j].amount <= 0.01) j++;
+    }
+    return transfers;
+  });
 
   categories = EXPENSE_CATEGORIES;
   sortOptions: { value: SortBy; label: string }[] = [
@@ -254,7 +336,8 @@ export class BudgetTab {
     this.closeMenu();
     this.editForm = {
       name: '', date: '', link: '', emoji: '',
-      category: 'Miscellaneous', amount: null, currency: this.displayCurrency()
+      category: 'Miscellaneous', amount: null, currency: this.displayCurrency(),
+      paidBy: '', splitWithText: ''
     };
     this.expenseAmountText = '';
     this.editingId.set('new');
@@ -395,20 +478,43 @@ export class BudgetTab {
       emoji: expense.emoji ?? '',
       category: expense.category,
       amount: expense.amount,
-      currency: expense.currency
+      currency: expense.currency,
+      paidBy: expense.paidBy ?? '',
+      splitWithText: (expense.splitWith ?? []).join(', ')
     };
     this.editingId.set(expense.id);
     this.closeMenu();
   }
 
+  addTravelerToSplit(name: string): void {
+    const current = this.editForm.splitWithText
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean);
+    if (!current.includes(name)) {
+      this.editForm.splitWithText = [...current, name].join(', ');
+    }
+  }
+
   saveEdit(): void {
     if (!this.canSave()) return;
     const id = this.editingId();
+    const splitWith = Array.from(
+      new Set(
+        this.editForm.splitWithText
+          .split(',')
+          .map(s => s.trim())
+          .filter(Boolean)
+      )
+    );
+    const paidBy = this.editForm.paidBy.trim() || undefined;
     const fields = {
       name: this.editForm.name.trim(),
       date: this.editForm.date.trim() || undefined,
       link: this.editForm.link.trim() || undefined,
-      emoji: this.editForm.emoji.trim() || undefined
+      emoji: this.editForm.emoji.trim() || undefined,
+      paidBy,
+      splitWith: splitWith.length > 0 ? splitWith : undefined
     };
     if (id === 'new') {
       this.budgetService.addExpense({

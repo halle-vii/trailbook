@@ -4,20 +4,20 @@
 
 A local-first travel itinerary and budget planner built with Angular and Tailwind CSS. Plan multi-day trips, discover places, track expenses across currencies, export clean PDF itineraries, and back up your trips as portable JSON files—all right in the browser with no account required.
 
-> **Note:** Trailbook is currently designed for desktop viewports; mobile/responsive layouts are not yet implemented.
-
 ## Features
 
-- **Local-First Trip Dashboard** — Create, browse, and manage multiple trips stored directly in your browser's `localStorage`, complete with custom cover imagery and an interactive hover-art preview.
+- **Local-First Trip Dashboard** — Create, browse, and manage multiple trips stored directly in your browser's `localStorage`, complete with custom cover imagery, countdown badges, compact budget/spent summaries, and an interactive hover-art preview.
 - **Day-by-Day Itinerary Builder** — Organize each day of your trip with:
-  - Color-coded timeline **schedules** with start/end times and subtitles
-  - **Places to Visit** powered by OpenStreetMap ([Nominatim](https://nominatim.openstreetmap.org/)) search and automatic place photography via the [Unsplash API](https://unsplash.com/developers)
+  - Color-coded timeline **schedules** with drag-and-drop reordering, up/down controls, and move-between-days support
+  - **Places to Visit** powered by OpenStreetMap ([Nominatim](https://nominatim.openstreetmap.org/)) search, automatic [Unsplash](https://unsplash.com/developers) photography, one-tap **Google Maps** links, and an interactive **Leaflet Day Map View**
+  - **Weather Glance** powered by [Open-Meteo](https://open-meteo.com/) showing daily weather icons and high/low temperatures right on each day header when trip dates are within the 16-day forecast window
   - Resizable, color-coded **sticky notes** with optional image attachments
-- **Budget & Expense Tracker** — Set a trip budget, monitor spent vs. remaining balance with a visual progress bar, and categorize expenses across Accommodation, Food, Transportation, Attractions, and Miscellaneous.
+- **Bookings & Reservations (with Local Document Scanner)** — Store flight numbers, hotel confirmation codes (with one-click copy), check-in/out times, terminal/room info, and ticket links in a dedicated collapsible section per trip, or upload a PDF, screenshot, or confirmation email to auto-fill fields client-side via `pdfjs-dist` and `tesseract.js` OCR.
+- **Budget, Expenses & Group Splitting** — Set a trip budget, monitor spent vs. remaining balance, categorize expenses, and optionally track *Paid by* / *Split with* on group trips with an automatic **Who Owes Whom** settlement summary.
 - **Real-Time Currency Converter** — Convert individual expenses and trip totals across 12 major currencies (USD, EUR, GBP, JPY, PHP, AUD, CAD, CHF, CNY, SGD, THB, KRW) using live rates from ExchangeRate-API with 24-hour local caching.
-- **PDF Itinerary Export** — Generate formatted, multi-page A4 PDF itineraries client-side with jsPDF for offline access while traveling.
-- **JSON Backup & Import** — Export full workspace backups or single-trip `.json` files from Settings and import them on another device using Replace, Merge, or Copy modes.
-- **10 Light & Dark Themes** — Switch between five nature-inspired palettes (Forest, Ocean, Sakura, Sunset, Lavender) in both light and dark modes.
+- **PDF Itinerary Export** — Generate formatted, multi-page A4 PDF itineraries client-side for offline access while traveling.
+- **JSON Backup & Import** — Export full workspace backups or single-trip `.json` files (including bookings) from Settings and import them on another device using Replace, Merge, or Copy modes.
+- **Responsive Design & 10 Light/Dark Themes** — Works smoothly across mobile, tablet, and desktop with five nature-inspired palettes (Forest, Ocean, Sakura, Sunset, Lavender) in both light and dark modes.
 
 ## Tech Stack
 

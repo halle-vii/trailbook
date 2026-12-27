@@ -1,6 +1,6 @@
-<div class="budget-container p-6 space-y-6">
+<div class="budget-container p-0 sm:p-2 md:p-6 space-y-5 sm:space-y-6">
   <!-- Budget Breakdown Section -->
-  <div class="bg-white rounded-3xl shadow-sm p-8">
+  <div class="bg-white rounded-3xl shadow-sm p-5 sm:p-8">
     <h2 class="text-lg font-semibold text-brown mb-4">Budget Breakdown</h2>
     
     @if (budget(); as budgetData) {
@@ -22,36 +22,36 @@
         </div>
       } @else {
         <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <h3 class="text-4xl font-medium tracking-tight text-gray-900" style="font-family: 'Inter', sans-serif;">
+          <h3 class="text-2xl sm:text-4xl font-medium tracking-tight text-gray-900 break-words" style="font-family: 'Inter', sans-serif;">
             {{ formatAmount(totalBudgetDisplay()) }}
           </h3>
-          <div class="flex items-center gap-2.5">
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
             <button
               type="button"
               (click)="startEditBudget()"
-              class="liquid-glass text-brown w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
+              class="liquid-glass text-brown w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center cursor-pointer"
               title="Edit total budget">
               <span class="liquid-glass-content flex items-center justify-center">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
                 </svg>
               </span>
             </button>
 
-            <div class="liquid-glass h-11 rounded-full relative flex items-center"
+            <div class="liquid-glass h-9 sm:h-11 rounded-full relative flex items-center"
                  [class.ring-1]="activeSlot() === 0"
                  [class.ring-green/45]="activeSlot() === 0">
               <select
                 [ngModel]="currencyPair()[0]"
                 (ngModelChange)="setPairCurrency(0, $event)"
-                class="liquid-glass-content h-full appearance-none bg-transparent pl-4 pr-9 rounded-full cursor-pointer focus:outline-none text-sm"
+                class="liquid-glass-content h-full appearance-none bg-transparent pl-3 pr-7 sm:pl-4 sm:pr-9 rounded-full cursor-pointer focus:outline-none text-xs sm:text-sm"
                 [class.text-green]="activeSlot() === 0"
                 [class.font-semibold]="activeSlot() === 0"
                 [class.text-brown]="activeSlot() !== 0"
                 title="Currency 1">
                 @for (cur of currencies; track cur.code) { <option [value]="cur.code">{{ cur.code }}</option> }
               </select>
-              <svg class="w-4 h-4 pointer-events-none absolute right-3 text-brown/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 pointer-events-none absolute right-2.5 sm:right-3 text-brown/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
               </svg>
             </div>
@@ -59,29 +59,29 @@
             <button
               type="button"
               (click)="switchCurrency()"
-              class="liquid-glass text-brown w-11 h-11 rounded-full flex items-center justify-center cursor-pointer"
+              class="liquid-glass text-brown w-9 h-9 sm:w-11 sm:h-11 rounded-full flex items-center justify-center cursor-pointer"
               title="Switch between the two currencies">
               <span class="liquid-glass-content flex items-center justify-center">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4M16 17H4m0 0l4-4m-4 4l4 4"/>
                 </svg>
               </span>
             </button>
 
-            <div class="liquid-glass h-11 rounded-full relative flex items-center"
+            <div class="liquid-glass h-9 sm:h-11 rounded-full relative flex items-center"
                  [class.ring-1]="activeSlot() === 1"
                  [class.ring-green/45]="activeSlot() === 1">
               <select
                 [ngModel]="currencyPair()[1]"
                 (ngModelChange)="setPairCurrency(1, $event)"
-                class="liquid-glass-content h-full appearance-none bg-transparent pl-4 pr-9 rounded-full cursor-pointer focus:outline-none text-sm"
+                class="liquid-glass-content h-full appearance-none bg-transparent pl-3 pr-7 sm:pl-4 sm:pr-9 rounded-full cursor-pointer focus:outline-none text-xs sm:text-sm"
                 [class.text-green]="activeSlot() === 1"
                 [class.font-semibold]="activeSlot() === 1"
                 [class.text-brown]="activeSlot() !== 1"
                 title="Currency 2">
                 @for (cur of currencies; track cur.code) { <option [value]="cur.code">{{ cur.code }}</option> }
               </select>
-              <svg class="w-4 h-4 pointer-events-none absolute right-3 text-brown/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 pointer-events-none absolute right-2.5 sm:right-3 text-brown/70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
               </svg>
             </div>
@@ -102,18 +102,18 @@
       </div>
 
       <!-- Spent vs Remaining -->
-      <div class="flex justify-between items-center">
+      <div class="flex flex-wrap justify-between items-center gap-3">
         <div>
-          <p class="text-sm text-gray-600 mb-1">Spent</p>
-          <p class="text-lg font-medium tracking-tight px-4 py-2 rounded-lg inline-block"
+          <p class="text-xs sm:text-sm text-gray-600 mb-1">Spent</p>
+          <p class="text-base sm:text-lg font-medium tracking-tight px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg inline-block"
              [ngClass]="isOverBudget() ? 'bg-red-50 text-red-600' : 'bg-yellow-100 text-yellow-900'"
              style="font-family: 'Inter', sans-serif;">
             {{ formatAmount(totalSpent()) }}
           </p>
         </div>
         <div class="text-right">
-          <p class="text-sm text-gray-600 mb-1">{{ isOverBudget() ? 'Over budget' : 'Remaining' }}</p>
-          <p class="text-lg font-medium tracking-tight px-4 py-2 rounded-lg inline-block"
+          <p class="text-xs sm:text-sm text-gray-600 mb-1">{{ isOverBudget() ? 'Over budget' : 'Remaining' }}</p>
+          <p class="text-base sm:text-lg font-medium tracking-tight px-3 sm:px-4 py-1.5 sm:py-2 rounded-lg inline-block"
              [ngClass]="isOverBudget() ? 'bg-red-50 text-red-600' : 'bg-gray-100 text-gray-900'"
              style="font-family: 'Inter', sans-serif;">
             {{ formatAmount(remainingBudget()) }}
@@ -146,9 +146,9 @@
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <!-- Expenses Section -->
     <div class="lg:col-span-2">
-      <div class="bg-white rounded-3xl shadow-sm p-8">
-        <div class="flex justify-between items-center mb-6">
-          <h2 class="text-2xl font-semibold text-brown">Expenses</h2>
+      <div class="bg-white rounded-3xl shadow-sm p-5 sm:p-8">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+          <h2 class="text-xl sm:text-2xl font-semibold text-brown">Expenses</h2>
           <div class="flex gap-2">
             <!-- Sort Dropdown -->
             <div class="relative">
@@ -206,39 +206,51 @@
             </div>
           }
           @for (expense of expenses(); track expense.id) {
-            <div class="expense-item flex items-center justify-between p-4 rounded-xl border-l-4 transition-all hover:shadow-md relative z-0"
+            <div class="expense-item flex items-center justify-between p-3 sm:p-4 rounded-xl border-l-4 transition-all hover:shadow-md relative z-0"
                  [ngClass]="getCategoryColor(expense.category) + (editingId() === expense.id ? ' z-40' : ' hover:z-10')"
                  [class.z-20]="openMenuId() === expense.id">
               @if (editingId() === expense.id) {
                 <ng-container *ngTemplateOutlet="editFields"></ng-container>
               } @else {
-              <div class="flex items-center gap-4 flex-1">
+              <div class="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
                 <!-- Category Icon -->
-                <div class="text-3xl">{{ getExpenseEmoji(expense) }}</div>
+                <div class="text-2xl sm:text-3xl shrink-0">{{ getExpenseEmoji(expense) }}</div>
                 
                 <!-- Expense Details -->
-                <div class="flex-1">
-                  <h3 class="font-semibold tracking-tight text-gray-900">{{ expense.name }}</h3>
+                <div class="flex-1 min-w-0">
+                  <h3 class="font-semibold tracking-tight text-gray-900 text-sm sm:text-base break-words">{{ expense.name }}</h3>
                   @if (expense.date) {
-                    <p class="text-sm text-gray-600">{{ expense.date }}</p>
+                    <p class="text-xs sm:text-sm text-gray-600">{{ expense.date }}</p>
                   }
                   @if (expense.link) {
-                    <a [href]="expense.link" target="_blank" class="text-xs text-blue-600 hover:underline flex items-center gap-1">
-                      <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <a [href]="expense.link" target="_blank" class="text-xs text-blue-600 hover:underline flex items-center gap-1 truncate">
+                      <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
                       </svg>
-                      {{ expense.link }}
+                      <span class="truncate">{{ expense.link }}</span>
                     </a>
+                  }
+                  @if (expense.paidBy || (expense.splitWith && expense.splitWith.length > 0)) {
+                    <div class="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-brown/80">
+                      @if (expense.paidBy) {
+                        <span class="px-2 py-0.5 rounded-full bg-white/80 border border-brown/15">Paid by {{ expense.paidBy }}</span>
+                      }
+                      @if (expense.splitWith && expense.splitWith.length > 0) {
+                        <span class="px-2 py-0.5 rounded-full bg-white/80 border border-brown/15" [title]="expense.splitWith.join(', ')">
+                          Split {{ expense.splitWith.length }} {{ expense.splitWith.length === 1 ? 'way' : 'ways' }}
+                        </span>
+                      }
+                    </div>
                   }
                 </div>
 
                 <!-- Amount -->
-                <div class="text-right">
-                  <p class="text-xl font-light tracking-tight text-gray-900" style="font-family: 'Inter', sans-serif;">
+                <div class="text-right shrink-0">
+                  <p class="text-base sm:text-xl font-light tracking-tight text-gray-900 whitespace-nowrap" style="font-family: 'Inter', sans-serif;">
                     {{ formatAmount(getConvertedAmount(expense)) }}
                   </p>
                   @if (expense.currency !== displayCurrency()) {
-                    <p class="text-xs text-gray-500">
+                    <p class="text-xs text-gray-500 whitespace-nowrap">
                       {{ formatAmount(expense.amount, expense.currency) }}
                     </p>
                   }
@@ -292,9 +304,9 @@
       </div>
     </div>
 
-    <!-- Currency Exchange Section -->
-    <div class="lg:col-span-1">
-      <div class="bg-white rounded-3xl shadow-sm p-8 sticky top-6">
+    <!-- Right Column: Currency Exchange + Group Split Settlement -->
+    <div class="lg:col-span-1 space-y-6">
+      <div class="bg-white rounded-3xl shadow-sm p-5 sm:p-8">
         <h2 class="text-xl font-semibold text-brown mb-6">Currency Exchange</h2>
         
         @if (isLoadingRates()) {
@@ -371,15 +383,44 @@
         }
         }
       </div>
+
+      <!-- Group Split Settlement Card -->
+      @if (hasSplitExpenses()) {
+        <div class="bg-white rounded-3xl shadow-sm p-5 sm:p-8">
+          <h2 class="text-xl font-semibold text-brown mb-1">Who Owes Whom</h2>
+          <p class="text-xs text-gray-500 mb-4">Calculated in {{ displayCurrency() }} across split expenses.</p>
+
+          @if (settlements().length === 0) {
+            <div class="rounded-2xl bg-green/10 text-green text-sm font-medium px-4 py-3 text-center">
+              All settled up!
+            </div>
+          } @else {
+            <div class="space-y-2.5">
+              @for (s of settlements(); track s.from + '->' + s.to) {
+                <div class="rounded-2xl bg-cream/70 border border-brown/15 px-4 py-3 flex items-center justify-between gap-2">
+                  <div class="text-sm text-brown min-w-0">
+                    <span class="font-semibold">{{ s.from }}</span>
+                    <span class="text-light-brown mx-1">owes</span>
+                    <span class="font-semibold">{{ s.to }}</span>
+                  </div>
+                  <span class="text-sm font-semibold text-green whitespace-nowrap" style="font-family: 'Inter', sans-serif;">
+                    {{ formatAmount(s.amount) }}
+                  </span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
     </div>
   </div>
 </div>
 
 <!-- Shared edit/add fields -->
 <ng-template #editFields>
-  <div class="flex items-start gap-3 flex-1" (click)="$event.stopPropagation(); emojiPickerOpen.set(false)">
+  <div class="flex flex-col sm:flex-row items-start gap-3 flex-1 min-w-0 w-full" (click)="$event.stopPropagation(); emojiPickerOpen.set(false)">
     <!-- Emoji picker (not typeable) -->
-    <div class="relative">
+    <div class="relative shrink-0">
       <button type="button" (click)="toggleEmojiPicker($event)"
               class="w-14 h-12 text-3xl text-center bg-white rounded-lg border border-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-yellow-400"
               title="Choose emoji">
@@ -405,19 +446,19 @@
         </div>
       }
     </div>
-    <div class="flex-1 space-y-2">
+    <div class="flex-1 min-w-0 w-full space-y-2">
       <input type="text" [(ngModel)]="editForm.name" placeholder="Title"
              (keydown.enter)="saveEdit()" (keydown.escape)="cancelEdit()"
              class="w-full font-semibold tracking-tight text-gray-900 bg-white rounded-lg border border-gray-300 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-yellow-400">
       @if (editingId() === 'new') {
-        <div class="flex gap-2">
+        <div class="flex flex-wrap sm:flex-nowrap gap-2">
           <select [(ngModel)]="editForm.category"
-                  class="flex-1 text-sm bg-white rounded-lg border border-gray-300 px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                  class="flex-1 min-w-[120px] text-sm bg-white rounded-lg border border-gray-300 px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-yellow-400">
             @for (c of categories; track c) { <option [value]="c">{{ c }}</option> }
           </select>
           <input type="text" inputmode="decimal" [value]="expenseAmountText" (input)="onExpenseAmountInput($event)" placeholder="Amount"
                  (keydown.enter)="saveEdit()" (keydown.escape)="cancelEdit()"
-                 class="w-36 text-sm bg-white rounded-lg border border-gray-300 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+                 class="flex-1 sm:flex-none sm:w-36 min-w-[100px] text-sm bg-white rounded-lg border border-gray-300 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-yellow-400">
           <select [(ngModel)]="editForm.currency"
                   class="w-24 text-sm bg-white rounded-lg border border-gray-300 px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-yellow-400">
             @for (cur of currencies; track cur.code) { <option [value]="cur.code">{{ cur.code }}</option> }
@@ -430,6 +471,25 @@
       <input type="url" [(ngModel)]="editForm.link" placeholder="Link (optional)"
              (keydown.enter)="saveEdit()" (keydown.escape)="cancelEdit()"
              class="w-full text-xs text-blue-600 bg-white rounded-lg border border-gray-300 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <input type="text" [(ngModel)]="editForm.paidBy" placeholder="Paid by (optional, e.g., Halle)"
+               (keydown.enter)="saveEdit()" (keydown.escape)="cancelEdit()"
+               class="w-full text-xs text-gray-700 bg-white rounded-lg border border-gray-300 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+        <input type="text" [(ngModel)]="editForm.splitWithText" placeholder="Split with (comma-separated)"
+               (keydown.enter)="saveEdit()" (keydown.escape)="cancelEdit()"
+               class="w-full text-xs text-gray-700 bg-white rounded-lg border border-gray-300 px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-yellow-400">
+      </div>
+      @if (knownTravelers().length > 0) {
+        <div class="flex flex-wrap items-center gap-1 text-[11px] text-gray-500">
+          <span>Quick add to split:</span>
+          @for (person of knownTravelers(); track person) {
+            <button type="button" (click)="addTravelerToSplit(person)"
+                    class="px-2 py-0.5 rounded-full bg-white border border-gray-300 text-brown hover:bg-cream cursor-pointer">
+              + {{ person }}
+            </button>
+          }
+        </div>
+      }
       <div class="flex gap-2 pt-1">
         <button type="button" (click)="saveEdit()" [disabled]="!canSave()"
                 class="liquid-glass text-brown px-4 py-1.5 text-sm font-medium rounded-full cursor-pointer disabled:opacity-50">

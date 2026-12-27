@@ -1,9 +1,9 @@
 <div class="space-y-6 tracking-tight print:hidden">
   <!-- Trip Summary Card -->
   <div class="bg-white rounded-3xl shadow-sm overflow-hidden">
-    <div class="flex items-center p-6 gap-6">
+    <div class="flex flex-col lg:flex-row lg:flex-wrap xl:flex-nowrap lg:items-center p-4 sm:p-6 gap-4 sm:gap-6">
       <!-- Trip Image with Edit Controls -->
-      <div class="relative group">
+      <div class="relative group w-full lg:w-auto shrink-0">
         <!-- Loading Overlay -->
         @if (isLoadingTripImage()) {
           <div class="absolute inset-0 bg-black/50 rounded-2xl flex items-center justify-center z-10">
@@ -14,13 +14,33 @@
           </div>
         }
         
-        <img 
-          [src]="tripImageUrl()" 
-          [alt]="trip.title" 
-          class="w-48 h-32 object-cover rounded-2xl"/>
+        @let coverImgs = tripImageUrls().length > 0 ? tripImageUrls() : [tripImageUrl()];
+        <div class="w-full h-44 sm:h-52 lg:w-48 lg:h-32 rounded-2xl overflow-hidden bg-gray-200">
+          @if (coverImgs.length === 1) {
+            <img [src]="coverImgs[0]" [alt]="trip.title" class="w-full h-full object-cover" />
+          } @else if (coverImgs.length === 2) {
+            <div class="grid grid-cols-2 gap-0.5 w-full h-full bg-white">
+              @for (img of coverImgs; track $index) {
+                <img [src]="img" [alt]="trip.title" class="w-full h-full object-cover" />
+              }
+            </div>
+          } @else if (coverImgs.length === 3) {
+            <div class="grid grid-cols-2 grid-rows-2 gap-0.5 w-full h-full bg-white">
+              <img [src]="coverImgs[0]" [alt]="trip.title" class="w-full h-full object-cover row-span-2" />
+              <img [src]="coverImgs[1]" [alt]="trip.title" class="w-full h-full object-cover" />
+              <img [src]="coverImgs[2]" [alt]="trip.title" class="w-full h-full object-cover" />
+            </div>
+          } @else {
+            <div class="grid grid-cols-2 grid-rows-2 gap-0.5 w-full h-full bg-white">
+              @for (img of coverImgs; track $index) {
+                <img [src]="img" [alt]="trip.title" class="w-full h-full object-cover" />
+              }
+            </div>
+          }
+        </div>
         
-        <!-- Action Buttons (shown on hover) -->
-        <div class="no-print absolute top-2 right-2 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+        <!-- Action Buttons (shown on hover on desktop, visible on mobile) -->
+        <div class="no-print absolute top-2 right-2 flex gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
           <!-- Refresh Button -->
           <button
             (click)="refreshTripImage()"
@@ -45,7 +65,7 @@
       </div>
       
       <!-- Trip Info -->
-      <div class="flex-1 min-w-0">
+      <div class="flex-1 min-w-0 lg:min-w-[260px]">
         @if (editingTrip()) {
           <div class="space-y-3">
             <div class="flex items-center gap-2">
@@ -95,13 +115,20 @@
             }
           </div>
         } @else {
-          <div class="flex items-center gap-2 mb-2">
-            <span class="text-5xl">{{ trip.flag }}</span>
-            <h2 class="text-5xl font-light text-black tracking-tight">{{ trip.title }}</h2>
-          </div>
+          @if ((trip.countries?.length ?? 0) > 1 || trip.flag.trim().includes(' ')) {
+            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+              <span class="text-2xl sm:text-3xl leading-none">{{ trip.flag }}</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl lg:text-4xl font-light text-black tracking-tight leading-tight break-words [overflow-wrap:anywhere] mb-2">{{ trip.title }}</h2>
+          } @else {
+            <div class="flex items-center gap-2 mb-2 min-w-0">
+              <span class="text-3xl sm:text-4xl xl:text-5xl shrink-0">{{ trip.flag }}</span>
+              <h2 class="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-light text-black tracking-tight leading-tight break-words [overflow-wrap:anywhere] min-w-0">{{ trip.title }}</h2>
+            </div>
+          }
           <hr class="my-3">
-          <div class="flex items-center gap-2 text-gray-600">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div class="flex items-center gap-2 text-sm sm:text-base text-gray-600">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
             </svg>
             <span>{{ trip.startDate }} - {{ trip.endDate }}</span>
@@ -111,7 +138,7 @@
 
       <!-- Trip Actions -->
       @if (!editingTrip()) {
-        <div class="no-print flex items-center gap-2.5 shrink-0">
+        <div class="no-print flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
             (click)="startEditTrip()"
@@ -191,16 +218,263 @@
     </div>
   }
 
+  <!-- Bookings & Reservations Card -->
+  <div class="bg-white rounded-3xl shadow-sm p-4 sm:p-6">
+    <div class="flex items-center justify-between gap-2">
+      <button
+        type="button"
+        (click)="bookingsExpanded.set(!bookingsExpanded())"
+        class="flex items-center gap-2 text-left cursor-pointer">
+        <svg
+          [class]="bookingsExpanded() ? 'w-5 h-5 sm:w-6 sm:h-6 transform rotate-0 transition-transform text-brown' : 'w-5 h-5 sm:w-6 sm:h-6 transform -rotate-90 transition-transform text-brown'"
+          fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+        </svg>
+        <h3 class="text-xl sm:text-2xl font-semibold text-brown">Bookings &amp; Reservations</h3>
+        @if (tripBookings().length > 0) {
+          <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-cream text-brown">{{ tripBookings().length }}</span>
+        }
+      </button>
+      <div class="no-print flex flex-wrap items-center gap-2">
+        <label
+          class="liquid-glass text-brown h-9 sm:h-10 px-3.5 sm:px-4 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer"
+          [class.opacity-60]="scanningBooking()"
+          title="Scan a PDF, screenshot, or confirmation email to auto-fill booking details">
+          <span class="liquid-glass-content flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+            </svg>
+            <span>{{ scanningBooking() ? 'Scanning…' : 'Scan Doc' }}</span>
+          </span>
+          <input
+            type="file"
+            accept=".pdf,application/pdf,image/*,.txt,.eml,.html,.htm"
+            class="hidden"
+            [disabled]="scanningBooking()"
+            (change)="onBookingDocumentSelected($event)" />
+        </label>
+
+        <button
+          type="button"
+          (click)="startAddBooking()"
+          class="liquid-glass text-brown h-9 sm:h-10 px-3.5 sm:px-4 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer"
+          title="Add flight, hotel, train, or ticket booking">
+          <span class="liquid-glass-content flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            <span>Add Booking</span>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <div
+      class="grid transition-[grid-template-rows] duration-400 ease-out"
+      [style.grid-template-rows]="bookingsExpanded() ? '1fr' : '0fr'">
+      <div class="overflow-hidden">
+        <div class="pt-4 space-y-4">
+          @if (editingBookingId()) {
+            <div class="bg-gray-50 rounded-2xl p-4 border-2 border-dashed border-gray-300 space-y-3">
+              <!-- Document Scanner Banner -->
+              <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white border border-brown/15 px-3.5 py-2.5">
+                <div class="text-xs text-gray-600">
+                  @if (scanningBooking()) {
+                    <span class="inline-flex items-center gap-2 text-green font-medium">
+                      <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                      </svg>
+                      {{ scanStatus() || 'Scanning document…' }}
+                    </span>
+                  } @else {
+                    <span>Upload a <b>PDF</b>, <b>screenshot</b>, or <b>email (.eml/.html/.txt)</b> to auto-fill fields locally in your browser.</span>
+                  }
+                </div>
+                <label class="px-3 py-1.5 rounded-full bg-yellow border border-yellow-border text-brown text-xs font-medium hover:bg-cream transition-colors cursor-pointer shrink-0">
+                  Choose file…
+                  <input
+                    type="file"
+                    accept=".pdf,application/pdf,image/*,.txt,.eml,.html,.htm"
+                    class="hidden"
+                    [disabled]="scanningBooking()"
+                    (change)="onBookingDocumentSelected($event)" />
+                </label>
+              </div>
+
+              @if (scanFeedback()) {
+                <p class="text-xs text-green font-medium">{{ scanFeedback() }}</p>
+              }
+              @if (scanError()) {
+                <p class="text-xs text-red-600">{{ scanError() }}</p>
+              }
+
+              <div class="flex flex-wrap gap-2">
+                @for (bt of bookingTypes; track bt.value) {
+                  <button
+                    type="button"
+                    (click)="bookingForm.type = bt.value"
+                    class="px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition-colors cursor-pointer"
+                    [class]="bookingForm.type === bt.value ? 'bg-green text-white border-green' : 'bg-white text-brown border-gray-300 hover:bg-cream'">
+                    {{ bt.icon }} {{ bt.label }}
+                  </button>
+                }
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  [(ngModel)]="bookingForm.title"
+                  placeholder="Title (e.g., ANA NH820 or Hotel Gracery)"
+                  class="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green" />
+                <input
+                  type="text"
+                  [(ngModel)]="bookingForm.confirmationCode"
+                  placeholder="Confirmation / PNR code (e.g., ABC123)"
+                  class="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green font-mono" />
+                <input
+                  type="text"
+                  [(ngModel)]="bookingForm.startDateTime"
+                  placeholder="Check-in / Departure (e.g., Mar 27, 2:30 PM)"
+                  class="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green" />
+                <input
+                  type="text"
+                  [(ngModel)]="bookingForm.endDateTime"
+                  placeholder="Check-out / Arrival (e.g., Apr 1, 11:00 AM)"
+                  class="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green" />
+                <input
+                  type="text"
+                  [(ngModel)]="bookingForm.location"
+                  placeholder="Terminal, gate, address, or room type"
+                  class="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green" />
+                <input
+                  type="url"
+                  [(ngModel)]="bookingForm.link"
+                  placeholder="Booking / ticket URL (optional)"
+                  class="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green" />
+              </div>
+
+              <input
+                type="text"
+                [(ngModel)]="bookingForm.notes"
+                placeholder="Extra notes (baggage allowance, seat, pin code...)"
+                class="w-full px-3 py-2 text-sm bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-green" />
+
+              <div class="flex justify-end gap-2">
+                <button
+                  type="button"
+                  (click)="cancelBookingEdit()"
+                  class="px-4 py-1.5 text-sm bg-white border border-gray-300 text-gray-700 rounded-full hover:bg-gray-50 cursor-pointer">
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  (click)="saveBooking()"
+                  [disabled]="!bookingForm.title.trim()"
+                  class="px-5 py-1.5 text-sm bg-green text-white rounded-full hover:opacity-90 disabled:opacity-50 cursor-pointer">
+                  {{ editingBookingId() === 'new' ? 'Add Booking' : 'Save Changes' }}
+                </button>
+              </div>
+            </div>
+          }
+
+          @if (tripBookings().length === 0 && !editingBookingId()) {
+            <p class="text-sm text-gray-500">Keep flight numbers, hotel confirmations, check-in times, and ticket links handy here.</p>
+          } @else if (tripBookings().length > 0) {
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              @for (bk of tripBookings(); track bk.id) {
+                <div class="group rounded-2xl border border-brown/15 bg-cream/40 p-4 flex flex-col gap-2 relative hover:shadow-sm transition-shadow">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="text-xl shrink-0">{{ bookingService.getIcon(bk.type) }}</span>
+                      <div class="min-w-0">
+                        <div class="text-[11px] uppercase tracking-wide text-light-brown font-medium">{{ bookingService.getLabel(bk.type) }}</div>
+                        <h4 class="font-semibold text-brown text-sm sm:text-base truncate">{{ bk.title }}</h4>
+                      </div>
+                    </div>
+                    <div class="no-print flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
+                      <button
+                        type="button"
+                        (click)="startEditBooking(bk)"
+                        class="w-7 h-7 rounded-lg bg-yellow border border-yellow-border/50 text-brown flex items-center justify-center hover:bg-cream cursor-pointer"
+                        title="Edit booking">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        (click)="deleteBooking(bk.id)"
+                        class="w-7 h-7 rounded-lg text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer"
+                        title="Delete booking">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+
+                  @if (bk.confirmationCode) {
+                    <div class="flex items-center gap-2">
+                      <span class="px-2.5 py-0.5 rounded-lg bg-white border border-brown/15 font-mono text-xs font-semibold text-brown">
+                        {{ bk.confirmationCode }}
+                      </span>
+                      <button
+                        type="button"
+                        (click)="copyConfirmationCode(bk)"
+                        class="text-xs text-green hover:underline cursor-pointer">
+                        {{ copiedBookingId() === bk.id ? 'Copied!' : 'Copy' }}
+                      </button>
+                    </div>
+                  }
+
+                  @if (bk.startDateTime || bk.endDateTime) {
+                    <div class="text-xs text-gray-600 flex flex-wrap items-center gap-1.5">
+                      @if (bk.startDateTime) { <span>{{ bk.startDateTime }}</span> }
+                      @if (bk.startDateTime && bk.endDateTime) { <span class="opacity-50">→</span> }
+                      @if (bk.endDateTime) { <span>{{ bk.endDateTime }}</span> }
+                    </div>
+                  }
+
+                  @if (bk.location) {
+                    <p class="text-xs text-gray-600">{{ bk.location }}</p>
+                  }
+
+                  @if (bk.notes) {
+                    <p class="text-xs text-gray-500 italic">{{ bk.notes }}</p>
+                  }
+
+                  @if (bk.link) {
+                    <a
+                      [href]="bk.link"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="mt-auto pt-1 inline-flex items-center gap-1 text-xs font-medium text-green hover:underline">
+                      <span>Open booking / ticket</span>
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                      </svg>
+                    </a>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Daily Itinerary -->
   @for (day of itinerary(); track i; let i = $index) {
     <div class="space-y-4">
       <!-- Date Header -->
       <div class="relative flex items-center">
-        <div class="bg-yellow border border-yellow-border/55 rounded-2xl p-3 text-center min-w-[120px] relative z-10 shadow-md">
-          <div class="text-lg font-medium text-brown uppercase tracking-tight -mb-2">{{ day.month }}</div>
-          <div class="text-6xl font-medium text-brown leading-none">{{ day.day }}</div>
+        <div class="bg-yellow border border-yellow-border/55 rounded-2xl p-2 sm:p-3 text-center min-w-[76px] sm:min-w-[120px] relative z-10 shadow-md shrink-0">
+          <div class="text-xs sm:text-lg font-medium text-brown uppercase tracking-tight sm:-mb-2">{{ day.month }}</div>
+          <div class="text-3xl sm:text-6xl font-medium text-brown leading-none">{{ day.day }}</div>
         </div>
-        <div class="flex-1 bg-green text-white rounded-xl px-8 py-5 flex items-center justify-between -ml-8 pl-16 group/day">
+        <div class="flex-1 min-w-0 bg-green text-white rounded-xl px-4 sm:px-8 py-3 sm:py-5 flex items-center justify-between gap-2 -ml-5 sm:-ml-8 pl-9 sm:pl-16 group/day">
           @if (editingDayIndex() === i) {
             <input
               type="text"
@@ -210,25 +484,52 @@
               (blur)="saveDayTitle(i)"
               [id]="'day-title-' + i"
               placeholder="Day title..."
-              class="flex-1 mr-4 text-3xl font-semibold tracking-tight bg-white/20 text-white placeholder-white/70 rounded-lg px-3 py-1 focus:outline-none focus:ring-2 focus:ring-white/60" />
+              class="flex-1 min-w-0 mr-2 sm:mr-4 text-xl sm:text-3xl font-semibold tracking-tight bg-white/20 text-white placeholder-white/70 rounded-lg px-3 py-1 focus:outline-none focus:ring-2 focus:ring-white/60" />
           } @else {
             <button
               type="button"
               (click)="startEditDayTitle(i)"
-              class="flex items-center gap-3 text-left hover:opacity-90 transition-opacity"
+              class="flex items-center gap-2 sm:gap-3 text-left min-w-0 hover:opacity-90 transition-opacity"
               title="Click to edit day title">
-              <span class="text-4xl font-semibold tracking-tight">{{ day.title }}</span>
-              <svg class="w-5 h-5 opacity-0 group-hover/day:opacity-80 transition-opacity shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <span class="text-xl sm:text-3xl lg:text-4xl font-semibold tracking-tight truncate">{{ day.title }}</span>
+              <svg class="w-4 h-4 sm:w-5 sm:h-5 opacity-60 sm:opacity-0 sm:group-hover/day:opacity-80 transition-opacity shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
               </svg>
             </button>
           }
-          <span class="text-2xl tracking-tight shrink-0">{{ day.dayOfWeek }}</span>
+          <div class="flex flex-wrap items-center justify-end gap-2 sm:gap-3 shrink-0">
+            @if (isMultiCountry) {
+              <div class="no-print relative inline-flex items-center">
+                <select
+                  [ngModel]="day.country || ''"
+                  (ngModelChange)="setDayCountry(i, $event)"
+                  class="appearance-none bg-white/18 hover:bg-white/25 text-white rounded-full pl-3 sm:pl-3.5 pr-8 sm:pr-9 py-1 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-white/60 cursor-pointer"
+                  title="Select country for this day to load weather">
+                  <option value="" class="text-gray-800">Country…</option>
+                  @for (c of tripCountries; track c.code) {
+                    <option [value]="c.name" class="text-gray-800">{{ c.flag }} {{ c.name }}</option>
+                  }
+                </select>
+                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 pointer-events-none absolute right-2.5 sm:right-3 text-white/90" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+              </div>
+            }
+            @if (getWeatherForDay(day, i); as wx) {
+              <div
+                class="flex items-center gap-1 sm:gap-1.5 bg-white/18 backdrop-blur-xs px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium"
+                [title]="(day.country ? day.country + ': ' : '') + wx.label + ' (' + wx.tempMin + '°C – ' + wx.tempMax + '°C)'">
+                <span class="text-base sm:text-lg leading-none">{{ wx.icon }}</span>
+                <span class="whitespace-nowrap">{{ wx.tempMax }}°<span class="opacity-75">/{{ wx.tempMin }}°</span></span>
+              </div>
+            }
+            <span class="text-sm sm:text-xl lg:text-2xl tracking-tight shrink-0">{{ day.dayOfWeek }}</span>
+          </div>
         </div>
       </div>
 
       <!-- Day Content Card -->
-      <div class="bg-white rounded-3xl shadow-sm p-6 space-y-6">
+      <div class="bg-white rounded-3xl shadow-sm p-4 sm:p-6 space-y-6">
         <!-- Schedule Section -->
         <div>
           <button 
@@ -252,7 +553,7 @@
           </button>
 
           <div 
-            class="grid transition-[grid-template-rows] duration-500 ease-out ml-8"
+            class="grid transition-[grid-template-rows] duration-500 ease-out ml-0 sm:ml-8"
             [style.grid-template-rows]="day.scheduleExpanded ? '1fr' : '0fr'">
             <div class="overflow-hidden">
               <div>
@@ -262,7 +563,7 @@
                   <h4 class="font-medium text-brown">{{ editingScheduleItem() ? 'Edit Event' : 'Add New Event' }}</h4>
                   
                   <!-- Time Inputs -->
-                  <div class="grid grid-cols-2 gap-4">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label class="block text-sm font-medium text-gray-700 mb-1">Start Time *</label>
                       <ng-container *ngTemplateOutlet="timePicker; context: { target: 'startTime', clearable: false }"></ng-container>
@@ -333,18 +634,23 @@
                 <p class="text-sm text-gray-500 p-2">No events yet. Click + to add one.</p>
               }
               @for (item of day.schedule; track item.id; let itemIndex = $index) {
-                <div class="flex gap-4 group">
+                <div
+                  class="flex gap-2.5 sm:gap-4 group"
+                  draggable="true"
+                  (dragstart)="onScheduleDragStart(i, itemIndex)"
+                  (dragover)="onScheduleDragOver($event)"
+                  (drop)="onScheduleDrop(i, itemIndex, $event)">
                   <!-- Time Column -->
-                  <div class="text-right min-w-[100px]">
-                    <div class="text-lg font-medium text-brown">{{ item.startTime }}</div>
+                  <div class="text-right min-w-[68px] sm:min-w-[100px] shrink-0">
+                    <div class="text-sm sm:text-lg font-medium text-brown">{{ item.startTime }}</div>
                     @if (item.endTime) {
-                      <div class="text-sm text-gray-500">{{ item.endTime }}</div>
+                      <div class="text-xs sm:text-sm text-gray-500">{{ item.endTime }}</div>
                     }
                   </div>
 
                   <!-- Timeline Indicator -->
                   <div class="flex flex-col items-center">
-                    <div class="w-6 h-6 rounded-full border-[3px] border-green bg-white flex items-center justify-center shadow-sm flex-shrink-0">
+                    <div class="w-5 h-5 sm:w-6 sm:h-6 rounded-full border-[3px] border-green bg-white flex items-center justify-center shadow-sm flex-shrink-0">
                       <span class="w-2.5 h-2.5 rounded-full bg-green scale-0 opacity-0 group-hover:scale-100 group-hover:opacity-100 transition-all duration-200 ease-out"></span>
                     </div>
                     @if (itemIndex < day.schedule.length - 1) {
@@ -353,23 +659,56 @@
                   </div>
 
                   <!-- Content with Colored Left Border -->
-                  <div class="flex-1 pb-6">
+                  <div class="flex-1 min-w-0 pb-5 sm:pb-6">
                     <div 
-                      class="border-l-4 pl-4 pr-3 py-2 rounded-l rounded-r-xl shadow-sm transition-all duration-200 ease-out group-hover:translate-x-1 group-hover:shadow-md group-hover:bg-cream/40"
+                      class="border-l-4 pl-3 sm:pl-4 pr-2 sm:pr-3 py-2 rounded-l rounded-r-xl shadow-sm transition-all duration-200 ease-out group-hover:translate-x-1 group-hover:shadow-md group-hover:bg-cream/40 cursor-grab active:cursor-grabbing"
                       [style.border-left-color]="item.color">
-                      <div class="flex items-start justify-between">
-                        <div class="flex-1">
-                          <h4 class="text-lg font-medium text-brown">{{ item.title }}</h4>
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="flex-1 min-w-0">
+                          <h4 class="text-base sm:text-lg font-medium text-brown break-words">{{ item.title }}</h4>
                           @if (item.subtitle) {
-                            <p class="text-gray-600 mt-1">{{ item.subtitle }}</p>
+                            <p class="text-sm sm:text-base text-gray-600 mt-1 break-words">{{ item.subtitle }}</p>
                           }
                         </div>
                         
-                        <!-- Edit/Delete Buttons (shown on hover) -->
-                        <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <!-- Reorder / Move / Edit / Delete Controls -->
+                        <div class="no-print flex flex-wrap items-center justify-end gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
+                          @if (day.schedule.length > 1) {
+                            <button
+                              type="button"
+                              (click)="moveScheduleItem(i, itemIndex, -1)"
+                              [disabled]="itemIndex === 0"
+                              class="w-7 h-7 rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                              title="Move up">
+                              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/>
+                              </svg>
+                            </button>
+                            <button
+                              type="button"
+                              (click)="moveScheduleItem(i, itemIndex, 1)"
+                              [disabled]="itemIndex === day.schedule.length - 1"
+                              class="w-7 h-7 rounded-lg text-gray-500 hover:bg-gray-100 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                              title="Move down">
+                              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                              </svg>
+                            </button>
+                          }
+                          @if (itinerary().length > 1) {
+                            <select
+                              [ngModel]="i"
+                              (ngModelChange)="moveScheduleToDay(i, itemIndex, +$event)"
+                              class="h-7 px-1.5 text-xs rounded-lg border border-gray-300 bg-white text-brown focus:outline-none focus:ring-1 focus:ring-green cursor-pointer"
+                              title="Move to another day">
+                              @for (d of itinerary(); track di; let di = $index) {
+                                <option [value]="di">Day {{ di + 1 }}</option>
+                              }
+                            </select>
+                          }
                           <button
                             (click)="editScheduleItem(i, itemIndex)"
-                            class="w-8 h-8 bg-yellow border border-yellow-border text-brown hover:bg-cream rounded-lg flex items-center justify-center transition-colors"
+                            class="w-7 h-7 sm:w-8 sm:h-8 bg-yellow border border-yellow-border text-brown hover:bg-cream rounded-lg flex items-center justify-center transition-colors cursor-pointer"
                             title="Edit event">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
@@ -377,7 +716,7 @@
                           </button>
                           <button
                             (click)="deleteScheduleItem(i, itemIndex)"
-                            class="w-8 h-8 text-red-600 hover:bg-red-50 rounded-lg flex items-center justify-center transition-colors"
+                            class="w-7 h-7 sm:w-8 sm:h-8 text-red-600 hover:bg-red-50 rounded-lg flex items-center justify-center transition-colors cursor-pointer"
                             title="Delete event">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
@@ -396,18 +735,31 @@
 
         <!-- Places to Visit Section -->
         <div class="pt-6">
-          <button 
-            (click)="toggleSection(i, 'places')"
-            class="w-full flex items-center justify-between mb-4">
-            <div class="flex items-center gap-2">
+          <div class="w-full flex items-center justify-between gap-2 mb-4">
+            <button 
+              (click)="toggleSection(i, 'places')"
+              class="flex items-center gap-2 cursor-pointer">
               <svg 
                 [class]="day.placesExpanded ? 'w-6 h-6 transform rotate-0 transition-transform' : 'w-6 h-6 transform -rotate-90 transition-transform'" 
                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
               </svg>
               <h3 class="text-2xl font-semibold text-brown">Places to Visit</h3>
-            </div>
-          </button>
+            </button>
+
+            @if (hasMappedPlaces(day)) {
+              <button
+                type="button"
+                (click)="toggleDayMap(i)"
+                class="no-print inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition-colors cursor-pointer"
+                [class]="isDayMapOpen(i) ? 'bg-green text-white border-green' : 'bg-yellow border-yellow-border text-brown hover:bg-cream'">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+                </svg>
+                <span>{{ isDayMapOpen(i) ? 'Hide Map' : 'Day Map' }}</span>
+              </button>
+            }
+          </div>
 
           <div 
             class="grid transition-[grid-template-rows] duration-500 ease-out"
@@ -490,15 +842,27 @@
               </button>
               </div>
 
+              <!-- Optional Interactive Leaflet Day Map -->
+              @if (isDayMapOpen(i) && hasMappedPlaces(day)) {
+                <div class="no-print">
+                  <app-day-map [places]="day.places"></app-day-map>
+                </div>
+              }
+
               <!-- Places Grid -->
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 @for (place of day.places; track place.id; let placeIndex = $index) {
-                  <div class="print-avoid-break rounded-xl overflow-hidden border border-brown/20 shadow-sm hover:shadow-md transition-shadow bg-white relative group">
+                  <div
+                    class="print-avoid-break rounded-xl overflow-hidden border border-brown/20 shadow-sm hover:shadow-md transition-shadow bg-white relative group flex flex-col cursor-grab active:cursor-grabbing"
+                    draggable="true"
+                    (dragstart)="onPlaceDragStart(i, placeIndex)"
+                    (dragover)="onPlaceDragOver($event)"
+                    (drop)="onPlaceDrop(i, placeIndex, $event)">
                     <!-- Edit Button -->
                     @if (editingPlaceId() !== place.id) {
                       <button
                         (click)="startEditPlace(place)"
-                        class="absolute top-2 right-12 z-10 w-8 h-8 bg-yellow border border-yellow-border text-brown hover:bg-cream rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                        class="absolute top-2 right-12 z-10 w-8 h-8 bg-yellow border border-yellow-border text-brown hover:bg-cream rounded-full flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shadow-lg"
                         title="Edit place">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
@@ -508,7 +872,7 @@
                     <!-- Remove Button -->
                     <button
                       (click)="removePlace(i, placeIndex)"
-                      class="absolute top-2 right-2 z-10 w-8 h-8 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                      class="absolute top-2 right-2 z-10 w-8 h-8 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shadow-lg"
                       title="Remove place">
                       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -549,14 +913,64 @@
                         </div>
                       </div>
                     } @else {
-                    <div class="p-4">
+                    <div class="p-4 flex-1 flex flex-col">
                       <h4 class="font-semibold text-brown mb-1">{{ place.name }}</h4>
                       <p class="text-sm text-gray-600 mb-2">{{ place.address }}</p>
-                      <div class="flex items-center gap-1 text-sm text-gray-500">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <div class="flex items-center gap-1 text-sm text-gray-500 mb-3">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                         </svg>
                         <span>{{ place.hours }}</span>
+                      </div>
+
+                      <!-- Place Actions: Google Maps + Reorder + Move Day -->
+                      <div class="no-print mt-auto pt-2.5 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                        <a
+                          [href]="getGoogleMapsUrl(place)"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="inline-flex items-center gap-1 text-xs font-medium text-green hover:underline">
+                          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+                          </svg>
+                          <span>Google Maps</span>
+                        </a>
+
+                        <div class="flex items-center gap-1">
+                          @if (day.places.length > 1) {
+                            <button
+                              type="button"
+                              (click)="movePlace(i, placeIndex, -1)"
+                              [disabled]="placeIndex === 0"
+                              class="w-6 h-6 rounded text-gray-500 hover:bg-gray-100 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                              title="Move earlier">
+                              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                              </svg>
+                            </button>
+                            <button
+                              type="button"
+                              (click)="movePlace(i, placeIndex, 1)"
+                              [disabled]="placeIndex === day.places.length - 1"
+                              class="w-6 h-6 rounded text-gray-500 hover:bg-gray-100 disabled:opacity-30 flex items-center justify-center cursor-pointer"
+                              title="Move later">
+                              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                              </svg>
+                            </button>
+                          }
+                          @if (itinerary().length > 1) {
+                            <select
+                              [ngModel]="i"
+                              (ngModelChange)="movePlaceToDay(i, placeIndex, +$event)"
+                              class="h-6 px-1 text-[11px] rounded border border-gray-300 bg-white text-brown focus:outline-none focus:ring-1 focus:ring-green cursor-pointer"
+                              title="Move place to another day">
+                              @for (d of itinerary(); track di; let di = $index) {
+                                <option [value]="di">Day {{ di + 1 }}</option>
+                              }
+                            </select>
+                          }
+                        </div>
                       </div>
                     </div>
                     }
@@ -603,7 +1017,7 @@
           </div>
 
           <div
-            class="grid transition-[grid-template-rows] duration-500 ease-out ml-8"
+            class="grid transition-[grid-template-rows] duration-500 ease-out ml-0 sm:ml-8"
             [style.grid-template-rows]="day.notesExpanded ? '1fr' : '0fr'">
             <div class="overflow-hidden">
               <div class="p-2 focus:outline-none" tabindex="0" (paste)="onNotesPaste($event, i)">
@@ -622,7 +1036,7 @@
                         <button
                           type="button"
                           (click)="deleteNote(i, note.id); $event.stopPropagation()"
-                          class="no-print absolute top-2 right-2 w-7 h-7 rounded-full bg-white/90 hover:bg-red-500 text-gray-600 hover:text-white shadow-sm flex items-center justify-center text-base leading-none opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                          class="no-print absolute top-2 right-2 w-7 h-7 rounded-full bg-white/90 hover:bg-red-500 text-gray-600 hover:text-white shadow-sm flex items-center justify-center text-base leading-none opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all cursor-pointer"
                           title="Delete image note">×</button>
                         <div
                           (pointerdown)="startImageResize($event, i, note)"
@@ -638,12 +1052,12 @@
                         </div>
                       </div>
                     } @else {
-                      <div class="print-avoid-break group relative w-44 h-44 sm:w-48 sm:h-48 flex flex-col p-4 rounded-2xl bg-white border border-brown/20 hover:border-brown/35 hover:shadow-sm transition-all cursor-text"
+                      <div class="print-avoid-break group relative w-full sm:w-48 min-h-[9rem] sm:h-48 flex flex-col p-4 rounded-2xl bg-white border border-brown/20 hover:border-brown/35 hover:shadow-sm transition-all cursor-text"
                            (click)="startNoteEdit(note.id)">
                         <button
                           type="button"
                           (click)="deleteNote(i, note.id); $event.stopPropagation()"
-                          class="no-print absolute top-2.5 right-3 text-gray-400 hover:text-red-600 text-lg leading-none opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          class="no-print absolute top-2.5 right-3 text-gray-400 hover:text-red-600 text-lg leading-none opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
                           title="Delete note">×</button>
                         @if (editingNoteId() === note.id) {
                           <textarea

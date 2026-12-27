@@ -11,6 +11,8 @@ export interface Expense {
   notes?: string;
   link?: string;
   emoji?: string;
+  paidBy?: string;
+  splitWith?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
